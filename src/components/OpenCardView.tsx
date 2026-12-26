@@ -45,13 +45,13 @@ export default function OpenCardView() {
         aria-hidden="true"
       />
 
-      <header className="flex w-full max-w-4xl items-center justify-between">
-        <BrandMark />
+      <header className="flex w-full max-w-4xl items-center justify-between gap-3">
+        <BrandMark href="/studio" />
         <Link
           href="/studio"
-          className="inline-flex items-center gap-2 rounded-full border border-ivory/22 bg-noir-soft/55 px-4 py-2 text-[11px] font-medium tracking-[0.15em] uppercase text-ivory/85 transition hover:border-gold/60 hover:text-gold focus-gold"
+          className="btn-gold inline-flex items-center gap-2 rounded-full px-4 py-2 text-[10.5px] font-semibold tracking-[0.15em] uppercase sm:text-[11px]"
         >
-          <Sparkles className="h-3.5 w-3.5 text-gold" />
+          <Sparkles className="h-3.5 w-3.5" />
           <span>Create Your Own</span>
         </Link>
       </header>
@@ -63,8 +63,24 @@ export default function OpenCardView() {
         <RevealStage card={card} showParticles />
       </main>
 
-      <footer className="text-center text-xs text-ivory/55">
-        Crafted with <span className="font-editorial text-sm italic text-ivory/80">Vellum</span> — Words worth unfolding.
+      <footer className="flex flex-col items-center gap-3 text-center text-xs text-ivory/55">
+        <Link
+          href="/studio"
+          className="inline-flex items-center gap-2 rounded-full border border-ivory/18 bg-noir-soft/50 px-5 py-2 text-[10.5px] font-semibold tracking-[0.16em] uppercase text-ivory/85 transition hover:border-gold/60 hover:text-gold focus-gold"
+        >
+          <Sparkles className="h-3.5 w-3.5 text-gold" />
+          <span>Send One Back</span>
+        </Link>
+        <p>
+          Crafted with{" "}
+          <Link
+            href="/studio"
+            className="font-editorial text-sm italic text-ivory/80 underline-offset-4 transition hover:text-gold hover:underline"
+          >
+            Vellum
+          </Link>{" "}
+          — Words worth unfolding.
+        </p>
       </footer>
     </div>
   );
