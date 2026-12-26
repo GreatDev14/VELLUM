@@ -31,7 +31,7 @@ export default function OpenCardView() {
   }, [card.sceneTheme, card.occasion, card.paperStock, card.suggestedReveal]);
 
   return (
-    <div className="atelier-grid relative flex min-h-screen w-full flex-col items-center justify-between overflow-x-hidden px-5 py-6 sm:px-10">
+    <div className="atelier-grid relative flex min-h-screen w-full flex-col items-center justify-between overflow-x-hidden px-3.5 py-5 sm:px-10 sm:py-6">
       <WelcomeCurtain
         variant="quick"
         subtitle={`Sealed for ${card.recipientName || "You"}`}

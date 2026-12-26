@@ -1205,7 +1205,7 @@ export default function CardStudio() {
           {/* Framed Drafting Canvas */}
           <div
             ref={previewRef}
-            className="relative flex min-h-[500px] w-full flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border border-ivory/12 bg-noir/62 p-6 sm:min-h-[560px] sm:p-11"
+            className="relative flex min-h-[410px] w-full flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl border border-ivory/12 bg-noir/62 p-4 sm:min-h-[560px] sm:p-11"
           >
             <span className="pointer-events-none absolute top-4 left-4 h-3 w-3 border-t border-l border-gold/30" />
             <span className="pointer-events-none absolute top-4 right-4 h-3 w-3 border-t border-r border-gold/30" />

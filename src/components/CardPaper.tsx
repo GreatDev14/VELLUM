@@ -442,20 +442,20 @@ const STOCK_STYLES: Record<
 function headlineClassFor(fontStyle: FontStyle, compact: boolean): string {
   switch (fontStyle) {
     case "script":
-      return `font-calligraphy font-normal leading-[1.08] tracking-normal ${
-        compact ? "text-[34px] sm:text-[38px]" : "text-[44px] sm:text-[58px]"
+      return `font-calligraphy font-normal leading-[1.06] tracking-normal ${
+        compact ? "text-[30px] sm:text-[38px]" : "text-[32px] sm:text-[58px]"
       }`;
     case "italic":
       return `font-editorial font-medium italic leading-[1.04] tracking-[-0.01em] ${
-        compact ? "text-[27px] sm:text-[31px]" : "text-[34px] sm:text-[44px]"
+        compact ? "text-[23px] sm:text-[31px]" : "text-[24px] sm:text-[44px]"
       }`;
     case "minimal":
       return `font-sans font-semibold uppercase tracking-[0.06em] leading-[1.14] ${
-        compact ? "text-[20px] sm:text-[22px]" : "text-[24px] sm:text-[32px]"
+        compact ? "text-[17px] sm:text-[22px]" : "text-[18px] sm:text-[32px]"
       }`;
     default:
-      return `font-editorial font-semibold leading-[1.03] tracking-[-0.015em] ${
-        compact ? "text-[26px] sm:text-[30px]" : "text-[34px] sm:text-[44px]"
+      return `font-editorial font-semibold leading-[1.04] tracking-[-0.015em] ${
+        compact ? "text-[22px] sm:text-[30px]" : "text-[24px] sm:text-[44px]"
       }`;
   }
 }
@@ -496,7 +496,9 @@ export default function CardPaper({
 
       <article
         className={`relative flex flex-col justify-between overflow-hidden rounded-2xl ${
-          compact ? "p-6 sm:p-7" : "p-7 sm:p-11"
+          compact
+            ? "p-5 sm:p-7"
+            : "min-h-[332px] p-5 sm:min-h-0 sm:aspect-auto sm:p-11"
         } ${className}`}
         style={{
           backgroundColor: st.baseHex,
@@ -561,8 +563,8 @@ export default function CardPaper({
 
         {/* Header Row */}
         <div
-          className={`relative z-10 flex items-center gap-3 ${
-            compact ? "pt-3" : "pt-6"
+          className={`relative z-10 flex items-center gap-2 sm:gap-3 ${
+            compact ? "pt-2 sm:pt-3" : "pt-3 sm:pt-6"
           } ${
             isCentered ? "flex-col text-center" : "justify-between"
           } ${st.heading}`}
@@ -572,14 +574,14 @@ export default function CardPaper({
               <MotifArtwork
                 motif={motif}
                 color={st.motifColor}
-                sizeClass={compact ? "h-10 w-10" : "h-12 w-12"}
+                sizeClass={compact ? "h-8 w-8 sm:h-10 sm:w-10" : "h-8 w-8 sm:h-12 sm:w-12"}
               />
               <div>
-                <span className={`block text-[9px] font-semibold tracking-[0.28em] uppercase whitespace-nowrap ${st.meta}`}>
+                <span className={`block text-[8px] font-semibold tracking-[0.24em] uppercase whitespace-nowrap sm:text-[9px] sm:tracking-[0.28em] ${st.meta}`}>
                   {stamp}
                 </span>
                 {card.dateLine && (
-                  <span className={`mt-0.5 block font-editorial text-xs italic ${st.submeta}`}>
+                  <span className={`mt-0.5 block font-editorial text-[11px] italic sm:text-xs ${st.submeta}`}>
                     {card.dateLine}
                   </span>
                 )}
@@ -587,22 +589,22 @@ export default function CardPaper({
             </>
           ) : (
             <>
-              <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
                 <MotifArtwork
                   motif={motif}
                   color={st.motifColor}
-                  sizeClass={compact ? "h-9 w-9 shrink-0" : "h-11 w-11 shrink-0"}
+                  sizeClass={compact ? "h-8 w-8 shrink-0 sm:h-9 sm:w-9" : "h-8 w-8 shrink-0 sm:h-11 sm:w-11"}
                 />
                 <div className="min-w-0">
-                  <span className={`block text-[8.5px] font-semibold tracking-[0.18em] uppercase whitespace-nowrap sm:text-[9px] sm:tracking-[0.22em] ${st.meta}`}>
+                  <span className={`block text-[8px] font-semibold tracking-[0.18em] uppercase whitespace-nowrap sm:text-[9px] sm:tracking-[0.22em] ${st.meta}`}>
                     {stamp}
                   </span>
-                  <span className={`block font-editorial text-xs italic truncate ${st.submeta}`}>
+                  <span className={`block font-editorial text-[11px] italic truncate sm:text-xs ${st.submeta}`}>
                     {card.dateLine || `Vellum · ${meta.shortLabel}`}
                   </span>
                 </div>
               </div>
-              <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[9px] font-semibold tracking-[0.18em] uppercase ${st.badge}`}>
+              <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[8px] font-semibold tracking-[0.14em] uppercase sm:px-2.5 sm:text-[9px] sm:tracking-[0.18em] ${st.badge}`}>
                 {TONE_LABELS[card.tone]}
               </span>
             </>
@@ -611,11 +613,11 @@ export default function CardPaper({
 
         {/* Main Letter */}
         <div
-          className={`relative z-10 ${compact ? "my-5" : "my-7"} ${
+          className={`relative z-10 ${compact ? "my-3 sm:my-5" : "my-3 sm:my-7"} ${
             isCentered ? "text-center" : "text-left"
           }`}
         >
-          <p className={`mb-2 text-[10px] font-semibold tracking-[0.24em] uppercase ${st.submeta}`}>
+          <p className={`mb-1.5 text-[9px] font-semibold tracking-[0.22em] uppercase sm:mb-2 sm:text-[10px] sm:tracking-[0.24em] ${st.submeta}`}>
             {greeting}
           </p>
 
@@ -624,26 +626,26 @@ export default function CardPaper({
           </h3>
 
           <div
-            className={`my-4 flex items-center gap-3 ${isCentered ? "justify-center" : ""}`}
+            className={`my-2.5 flex items-center gap-2.5 sm:my-4 sm:gap-3 ${isCentered ? "justify-center" : ""}`}
             aria-hidden="true"
           >
-            <span className={`h-px w-10 ${st.rule}`} />
+            <span className={`h-px w-8 sm:w-10 ${st.rule}`} />
             <span className="h-1.5 w-1.5 rotate-45 bg-gold shadow-[0_0_8px_rgba(201,169,110,0.65)]" />
-            <span className={`h-px ${isCentered ? "w-10" : "flex-1 max-w-[120px] opacity-55"} ${st.rule}`} />
+            <span className={`h-px ${isCentered ? "w-8 sm:w-10" : "flex-1 max-w-[120px] opacity-55"} ${st.rule}`} />
           </div>
 
           <p
-            className={`font-sans leading-[1.78] ${st.body} ${
+            className={`font-sans leading-[1.56] sm:leading-[1.78] ${st.body} ${
               compact
-                ? `text-[13px] sm:text-[13.5px] ${truncate ? "line-clamp-4" : ""}`
-                : `${isCentered ? "" : st.dropcap} text-[14.5px] sm:text-[15.5px]`
+                ? `text-[12px] sm:text-[13.5px] ${truncate ? "line-clamp-4" : ""}`
+                : `${isCentered ? "" : st.isDark ? "sm:editorial-dropcap-light" : "sm:editorial-dropcap"} text-[12px] sm:text-[15.5px]`
             }`}
           >
             {card.body}
           </p>
 
           {card.postScript && !truncate && (
-            <p className={`mt-4 font-editorial text-sm italic ${st.submeta}`}>
+            <p className={`mt-2.5 font-editorial text-xs italic sm:mt-4 sm:text-sm ${st.submeta}`}>
               P.S. {card.postScript}
             </p>
           )}
@@ -651,17 +653,17 @@ export default function CardPaper({
 
         {/* Signature Footer */}
         <div
-          className={`relative z-10 flex items-end gap-4 border-t pt-4 ${
-            compact ? "pb-2" : "pb-6"
+          className={`relative z-10 flex items-end gap-3 border-t pt-2.5 sm:gap-4 sm:pt-4 ${
+            compact ? "pb-1 sm:pb-2" : "pb-2 sm:pb-6"
           } ${
             isCentered ? "flex-col items-center text-center" : "justify-between"
           } ${st.footerRule}`}
         >
           <div>
-            <span className={`block text-[9px] font-semibold tracking-[0.24em] uppercase ${st.footerLabel}`}>
+            <span className={`block text-[8px] font-semibold tracking-[0.22em] uppercase sm:text-[9px] sm:tracking-[0.24em] ${st.footerLabel}`}>
               With warmth,
             </span>
-            <p className={`font-editorial text-2xl italic font-semibold sm:text-[28px] ${st.heading}`}>
+            <p className={`font-editorial text-xl italic font-semibold sm:text-[28px] ${st.heading}`}>
               {card.senderName || "With Love"}
             </p>
           </div>

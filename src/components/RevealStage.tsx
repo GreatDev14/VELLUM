@@ -304,7 +304,7 @@ function RevealStageInner({
     <div
       ref={stageRef}
       className={`relative flex w-full flex-col items-center justify-center overflow-hidden rounded-3xl border border-ivory/14 bg-noir/75 ${
-        compact ? "min-h-[460px] p-5 sm:p-7" : "min-h-[560px] p-6 sm:p-10"
+        compact ? "min-h-[380px] p-3.5 sm:min-h-[460px] sm:p-7" : "min-h-[400px] p-3.5 sm:min-h-[560px] sm:p-10"
       }`}
     >
       {/* Radial velvet spotlight */}
