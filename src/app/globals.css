@@ -2,43 +2,34 @@
 
 :root {
   /* Core 3-Color Strict Palette */
-  --maroon: #4A0E17;
-  --maroon-deep: #380A11;
-  --blush: #F6D6DA;
-  --blush-deep: #F2C6CC;
-  --cyan: #00E5FF;
-  --cyan-soft: #2CE0E6;
+  --noir-soft: #1B1917;
+  --noir: #121110;
+  --ivory: #FAF6F0;
+  --ivory-deep: #EFE7DA;
+  --gold: #C9A96E;
+  --gold-soft: #DFC48E;
 
-  /* Opacity & Tint Variations ONLY */
-  --maroon-rgb: 74, 14, 23;
-  --maroon-deep-rgb: 56, 10, 17;
-  --blush-rgb: 246, 214, 218;
-  --blush-deep-rgb: 242, 198, 204;
-  --cyan-rgb: 0, 229, 255;
-  --cyan-soft-rgb: 44, 224, 230;
-
-  --surface-glass: rgba(74, 14, 23, 0.56);
-  --surface-glass-deep: rgba(56, 10, 17, 0.72);
-  --border-blush: rgba(246, 214, 218, 0.18);
-  --border-blush-strong: rgba(246, 214, 218, 0.34);
-  --border-cyan: rgba(0, 229, 255, 0.38);
-  --border-cyan-strong: rgba(0, 229, 255, 0.75);
-  --glow-cyan: rgba(0, 229, 255, 0.28);
-  --shadow-maroon: rgba(56, 10, 17, 0.68);
+  /* Derived opacity tokens strictly from the 3 core colors */
+  --noir-soft-shadow: rgba(18, 17, 16, 0.92);
+  --ivory-hairline: rgba(250, 246, 240, 0.14);
+  --ivory-hairline-strong: rgba(250, 246, 240, 0.28);
+  --gold-hairline: rgba(201, 169, 110, 0.34);
+  --gold-glow: rgba(201, 169, 110, 0.26);
 }
 
 @theme inline {
-  --color-maroon: var(--maroon);
-  --color-maroon-deep: var(--maroon-deep);
-  --color-blush: var(--blush);
-  --color-blush-deep: var(--blush-deep);
-  --color-cyan: var(--cyan);
-  --color-cyan-soft: var(--cyan-soft);
+  --color-noir-soft: var(--noir-soft);
+  --color-noir: var(--noir);
+  --color-ivory: var(--ivory);
+  --color-ivory-deep: var(--ivory-deep);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
 
-  --color-background: var(--maroon-deep);
-  --color-foreground: var(--blush);
+  --color-background: var(--noir);
+  --color-foreground: var(--ivory);
 
   --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-script: var(--font-script), "Pinyon Script", Georgia, serif;
   --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
@@ -47,108 +38,164 @@
 }
 
 html {
-  background-color: var(--maroon-deep);
-  color: var(--blush);
+  background-color: var(--noir);
+  color: var(--ivory);
   scroll-behavior: smooth;
 }
 
 body {
-  background: radial-gradient(circle at 50% 0%, rgba(74, 14, 23, 0.96) 0%, #380A11 65%, #380A11 100%);
-  color: var(--blush);
+  background-color: #121110;
+  background-image:
+    radial-gradient(ellipse 78% 54% at 50% -10%, rgba(201, 169, 110, 0.08) 0%, rgba(18, 17, 16, 0) 65%),
+    radial-gradient(ellipse 65% 48% at 88% 36%, rgba(27, 25, 23, 0.92) 0%, rgba(18, 17, 16, 0) 70%),
+    radial-gradient(ellipse 58% 42% at 14% 78%, rgba(27, 25, 23, 0.78) 0%, rgba(18, 17, 16, 0) 70%);
+  color: var(--ivory);
   font-family: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
   overflow-x: hidden;
   min-height: 100vh;
 }
 
-/* Custom selection strictly in palette */
 ::selection {
-  background-color: rgba(0, 229, 255, 0.28);
-  color: #F6D6DA;
+  background-color: rgba(201, 169, 110, 0.28);
+  color: #FAF6F0;
 }
 
-/* Subtle velvet grain texture overlay using maroon & blush tints only */
-.velvet-grain {
+/* Whisper-subtle monochrome grain overlay (zero RGB speckle) */
+.noir-grain {
   position: relative;
 }
 
-.velvet-grain::before {
+.noir-grain::before {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 40;
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' fill='%23F6D6DA'/%3E%3C/svg%3E");
+  z-index: 45;
+  opacity: 0.024;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   mix-blend-mode: soft-light;
 }
 
-/* Editorial serif display helper */
 .font-editorial {
   font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
 }
 
-/* Glassmorphism surfaces with hairline blush/cyan borders */
-.glass-maroon {
-  background: rgba(74, 14, 23, 0.46);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(246, 214, 218, 0.18);
-  box-shadow: 0 24px 64px -20px rgba(56, 10, 17, 0.78);
+.font-calligraphy {
+  font-family: var(--font-script), "Pinyon Script", Georgia, serif;
 }
 
-.glass-cyan {
-  background: rgba(56, 10, 17, 0.62);
+/* Refined atelier architectural grid backdrop (whisper subtle) */
+.atelier-grid {
+  background-image:
+    linear-gradient(to right, rgba(250, 246, 240, 0.038) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(250, 246, 240, 0.038) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Luxury frosted glass surfaces */
+.glass-atelier {
+  background: rgba(18, 17, 16, 0.78);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--ivory-hairline);
+  box-shadow:
+    0 32px 72px -24px var(--noir-soft-shadow),
+    inset 0 1px 0 rgba(250, 246, 240, 0.08);
+}
+
+.glass-nav {
+  background: rgba(18, 17, 16, 0.62);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(0, 229, 255, 0.42);
-  box-shadow:
-    0 0 0 1px rgba(0, 229, 255, 0.12),
-    0 0 38px -6px rgba(0, 229, 255, 0.24),
-    0 24px 60px -18px rgba(56, 10, 17, 0.85);
+  border: 1px solid rgba(250, 246, 240, 0.14);
+  box-shadow: 0 16px 40px -20px var(--noir-soft-shadow);
 }
 
-/* Luxury blush stationery surface */
+.glass-gold-ring {
+  background: rgba(18, 17, 16, 0.76);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(201, 169, 110, 0.42);
+  box-shadow:
+    0 0 0 1px rgba(201, 169, 110, 0.1),
+    0 0 46px -12px rgba(201, 169, 110, 0.28),
+    0 28px 70px -22px var(--noir-soft-shadow);
+}
+
+/* Authentic spotless warm ivory cotton stationery paper */
 .stationery-paper {
-  background:
-    radial-gradient(circle at 18% 12%, rgba(246, 214, 218, 0.98) 0%, rgba(242, 198, 204, 0.96) 100%);
-  color: var(--maroon-deep);
+  position: relative;
+  background-color: #FAF6F0;
+  background-image:
+    radial-gradient(ellipse 85% 65% at 15% 10%, #FFFDF9 0%, #FAF6F0 52%, #EFE7DA 100%);
+  color: #121110;
   box-shadow:
-    0 28px 70px -18px rgba(56, 10, 17, 0.88),
-    0 6px 20px -6px rgba(56, 10, 17, 0.55),
-    inset 0 0 0 1px rgba(74, 14, 23, 0.08);
+    0 40px 90px -26px rgba(18, 17, 16, 0.96),
+    0 12px 28px -10px rgba(18, 17, 16, 0.65),
+    inset 0 1px 0 rgba(250, 246, 240, 0.95),
+    inset 0 -1px 0 rgba(27, 25, 23, 0.1);
 }
 
-/* Subtle cyan button glow */
-.btn-cyan {
-  background-color: var(--cyan);
-  color: var(--maroon-deep);
+/* Envelope liner diamond filigree pattern (ivory on noir-soft) */
+.envelope-liner {
+  background-color: #121110;
+  background-image: url("data:image/svg+xml,%3Csvg width='28' height='28' viewBox='0 0 28 28' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M14 2 L26 14 L14 26 L2 14 Z' fill='none' stroke='%23FAF6F0' stroke-opacity='0.14' stroke-width='0.75'/%3E%3Ccircle cx='14' cy='14' r='1.2' fill='%23C9A96E' fill-opacity='0.28'/%3E%3C/svg%3E");
+}
+
+/* Primary Antique Champagne Gold CTA */
+.btn-gold {
+  background-color: var(--gold);
+  color: #121110;
   box-shadow:
-    0 0 24px -4px rgba(0, 229, 255, 0.55),
-    0 10px 28px -10px rgba(56, 10, 17, 0.7);
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.25s ease,
-    box-shadow 0.25s ease;
+    0 0 28px -6px rgba(201, 169, 110, 0.58),
+    0 10px 24px -10px rgba(18, 17, 16, 0.72);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.24s ease,
+    box-shadow 0.28s ease;
 }
 
-.btn-cyan:hover {
-  background-color: var(--cyan-soft);
+.btn-gold:hover {
+  background-color: var(--gold-soft);
   box-shadow:
-    0 0 34px -2px rgba(0, 229, 255, 0.72),
-    0 14px 32px -10px rgba(56, 10, 17, 0.8);
-  transform: translateY(-1px);
+    0 0 38px -2px rgba(201, 169, 110, 0.74),
+    0 14px 30px -10px rgba(18, 17, 16, 0.85);
+  transform: translateY(-1.5px);
 }
 
-.btn-cyan:active {
-  transform: translateY(0px) scale(0.985);
+.btn-gold:active {
+  transform: translateY(0px) scale(0.98);
 }
 
-.btn-cyan:focus-visible,
-.focus-cyan:focus-visible {
-  outline: 2px solid var(--cyan);
+.btn-gold:focus-visible,
+.focus-gold:focus-visible {
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
 
-/* Envelope 3D utilities */
+/* Delicate editorial drop cap on full stationery cards */
+.editorial-dropcap::first-letter {
+  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-size: 3.1em;
+  font-weight: 600;
+  line-height: 0.78;
+  float: left;
+  padding-right: 0.14em;
+  padding-top: 0.08em;
+  color: #121110;
+}
+
+.editorial-dropcap-light::first-letter {
+  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-size: 3.1em;
+  font-weight: 600;
+  line-height: 0.78;
+  float: left;
+  padding-right: 0.14em;
+  padding-top: 0.08em;
+  color: #DFC48E;
+}
+
+/* 3D Helpers */
 .preserve-3d {
   transform-style: preserve-3d;
 }
@@ -158,85 +205,66 @@ body {
   -webkit-backface-visibility: hidden;
 }
 
-/* AI scanner beam animation (used in Studio during live generation) */
-@keyframes scanSweep {
+/* Crisp Studio Scan Blade */
+@keyframes scanBlade {
   0% {
-    transform: translateY(-10%);
+    transform: translateY(-8%);
     opacity: 0;
   }
-  12% {
+  10% {
     opacity: 1;
   }
   88% {
     opacity: 1;
   }
   100% {
-    transform: translateY(1100%);
+    transform: translateY(108%);
     opacity: 0;
   }
 }
 
-.animate-scan-sweep {
-  animation: scanSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+.animate-scan-blade {
+  animation: scanBlade 1.15s cubic-bezier(0.36, 0, 0.24, 1) forwards;
 }
 
-@keyframes cyanPulse {
+/* Subtle seal ambient breathing */
+@keyframes sealGlow {
   0%, 100% {
-    box-shadow: 0 0 22px -2px rgba(0, 229, 255, 0.55), 0 0 60px -10px rgba(0, 229, 255, 0.32);
+    transform: scale(1);
+    opacity: 0.55;
   }
   50% {
-    box-shadow: 0 0 34px 2px rgba(0, 229, 255, 0.8), 0 0 85px -6px rgba(0, 229, 255, 0.45);
+    transform: scale(1.12);
+    opacity: 0.9;
   }
 }
 
-.animate-cyan-pulse {
-  animation: cyanPulse 3.4s ease-in-out infinite;
+.animate-seal-glow {
+  animation: sealGlow 3.2s ease-in-out infinite;
 }
 
-@keyframes floatSlow {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-.animate-float-slow {
-  animation: floatSlow 5.5s ease-in-out infinite;
-}
-
-/* Custom sleek scrollbar in maroon & blush */
+/* Sleek scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--maroon-deep);
+  background: #121110;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(246, 214, 218, 0.24);
+  background: rgba(250, 246, 240, 0.22);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 229, 255, 0.45);
+  background: rgba(201, 169, 110, 0.48);
 }
 
-/* Reduce motion respect */
 @media (prefers-reduced-motion: reduce) {
-  .animate-cyan-pulse,
-  .animate-float-slow,
-  .animate-scan-sweep {
+  .animate-scan-blade,
+  .animate-seal-glow {
     animation: none;
-  }
-}
-
-/* Print / export card stylesheet */
-@media print {
-  body {
-    background: var(--blush);
   }
 }

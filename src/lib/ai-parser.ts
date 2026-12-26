@@ -1,9 +1,14 @@
 import {
+  FontStyle,
+  FrameStyle,
   LetterCard,
   Occasion,
+  PaperStock,
   ParticleEffect,
   RevealMode,
+  SceneTheme,
   Tone,
+  WaxFinish,
 } from "./types";
 
 const VALID_OCCASIONS: Occasion[] = [
@@ -13,14 +18,34 @@ const VALID_OCCASIONS: Occasion[] = [
   "anniversary",
   "general",
 ];
+const VALID_SCENES: SceneTheme[] = [
+  "birthday",
+  "christmas",
+  "new_year",
+  "anniversary",
+  "baby_shower",
+  "wedding",
+  "graduation",
+  "housewarming",
+  "get_well",
+  "celebration",
+  "thank_you",
+  "general",
+];
 const VALID_TONES: Tone[] = ["heartfelt", "funny", "poetic", "short"];
 const VALID_REVEALS: RevealMode[] = ["wax_seal", "fold_open", "scratch_reveal"];
-const VALID_PARTICLES: ParticleEffect[] = [
-  "sparkles",
-  "snow",
-  "hearts",
-  "confetti",
+const VALID_PARTICLES: ParticleEffect[] = ["sparkles", "snow", "hearts", "confetti"];
+const VALID_STOCKS: PaperStock[] = [
+  "ivory",
+  "parchment",
+  "obsidian",
+  "pine",
+  "midnight",
+  "wine",
 ];
+const VALID_FONTS: FontStyle[] = ["serif", "italic", "script", "minimal"];
+const VALID_FRAMES: FrameStyle[] = ["hairline", "arch", "filigree", "crest", "minimal"];
+const VALID_WAX: WaxFinish[] = ["gold", "bronze", "obsidian", "ivory"];
 
 function cleanName(raw: string): string {
   return raw
@@ -28,23 +53,43 @@ function cleanName(raw: string): string {
     .replace(/[.,!?;:"'()]+$/g, "")
     .split(/\s+/)
     .slice(0, 3)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
     .join(" ");
 }
 
-function detectOccasion(text: string): Occasion {
-  const lower = text.toLowerCase();
-  if (/(birthday|bday|b-day|turning \d+|born day)/.test(lower)) return "birthday";
-  if (/(christmas|xmas|merry|holiday|santa|winter wish|noel)/.test(lower))
-    return "christmas";
-  if (/(new year|nye|202\d|fresh start|midnight|january)/.test(lower))
-    return "new_year";
-  if (
-    /(anniversary|romantic|\d+[- ]year|valentine|love letter|partner|wife|husband|girlfriend|boyfriend|babe|soulmate)/.test(
-      lower
-    )
-  )
+function detectScene(text: string): SceneTheme {
+  const l = text.toLowerCase();
+  if (/(baby shower|new baby|expecting|mom[- ]to[- ]be|dad[- ]to[- ]be|welcome baby|little one|bundle of joy|newborn|baby boy|baby girl)/.test(l))
+    return "baby_shower";
+  if (/(wedding|bridal|bride|groom|engaged|engagement|mr & mrs|just married|vows|newlywed)/.test(l))
+    return "wedding";
+  if (/(graduat|class of|diploma|degree|convocation|med school|law school|phd|valedictorian|cap and gown)/.test(l))
+    return "graduation";
+  if (/(housewarming|new home|new house|new apartment|first home|moved in|welcome home)/.test(l))
+    return "housewarming";
+  if (/(get well|speedy recovery|recover|hospital|surgery|feel better|under the weather|healing)/.test(l))
+    return "get_well";
+  if (/(thank you|thanks|grateful|appreciate|gratitude|mentor|teacher)/.test(l))
+    return "thank_you";
+  if (/(congrat|promotion|new job|retired|retirement|launch|marathon|milestone|award|proud of you|passed|exam|business|bakery|studio|opening|eid|diwali|thanksgiving|easter)/.test(l))
+    return "celebration";
+  if (/(birthday|bday|b-day|turning \d+|born day)/.test(l)) return "birthday";
+  if (/(christmas|xmas|merry|holiday|santa|winter wish|noel)/.test(l)) return "christmas";
+  if (/(new year|nye|202\d|fresh start|midnight|january)/.test(l)) return "new_year";
+  if (/(anniversary|romantic|\d+[- ]year|valentine|love letter|partner|wife|husband|girlfriend|boyfriend|soulmate)/.test(l))
     return "anniversary";
+  return "general";
+}
+
+function mapSceneToOccasion(scene: SceneTheme): Occasion {
+  if (
+    scene === "birthday" ||
+    scene === "christmas" ||
+    scene === "new_year" ||
+    scene === "anniversary"
+  ) {
+    return scene;
+  }
   return "general";
 }
 
@@ -54,221 +99,340 @@ function detectTone(text: string): Tone {
     return "funny";
   if (/(poetic|lyric|prose|dreamy|literary|elegant|velvet|stars|moon|timeless)/.test(lower))
     return "poetic";
-  if (/(short|brief|quick|simple|tiny|minimal|concise|sweet note|one line)/.test(lower))
+  if (/(short|brief|quick|simple|tiny|minimal|concise|sweet note)/.test(lower))
     return "short";
   return "heartfelt";
 }
 
 function extractRecipient(text: string): string {
-  // Explicit "for <Name>" or "to <Name>"
-  const relationStop =
-    /\b(who|that|from|about|on|for|with|this|wishing|saying|because|to)\b/i;
-
+  const stop = /^(who|that|from|about|on|for|with|this|wishing|saying|because|to|welcoming|graduating|turning|celebrating|opening|moving|starting|getting)$/i;
   const patterns = [
-    /\b(?:for|to)\s+(?:my\s+)?(?:best friend|friend|bro|brother|sister|sis|mom|mother|dad|father|partner|wife|husband|girlfriend|boyfriend|cousin|mentor|boss|colleague|teacher|aunt|uncle|grandma|grandpa)\s+([A-Z]?[a-zA-Z]{2,20})\b/i,
-    /\b(?:for|to)\s+([A-Z][a-zA-Z]{1,20}(?:\s+[A-Z][a-zA-Z]{1,20})?)\b/,
-    /\b(?:for|to)\s+my\s+(best friend|brother|bro|sister|sis|mom|mother|dad|father|partner|wife|husband|girlfriend|boyfriend|love)\b/i,
+    /\bproud of (?:you|my [a-z]+)\s+([A-Z][a-zA-Z]{1,20})\b/,
+    /\b(?:for|to)\s+(?:my\s+)?(?:best friend|friend|bro|brother|sister|sis|mom|mother|dad|father|partner|wife|husband|girlfriend|boyfriend|cousin|mentor|boss|colleague|teacher|aunt|uncle|grandma|grandpa|daughter|son)\s+([A-Z]?[a-zA-Z]{2,20}(?:\s*(?:&|and)\s*[A-Z][a-zA-Z]{2,20})?)\b/i,
+    /\b(?:for|to)\s+([A-Z][a-zA-Z]{1,20}(?:\s*(?:&|and)\s*[A-Z][a-zA-Z]{1,20})?)\b/,
+    /\b(?:for|to)\s+my\s+(best friend|brother|bro|sister|sis|mom|mother|dad|father|partner|wife|husband|girlfriend|boyfriend|love|daughter|son)\b/i,
   ];
-
   for (const regex of patterns) {
-    const match = text.match(regex);
-    if (match && match[1]) {
-      const candidate = match[1].trim();
-      if (!relationStop.test(candidate) && candidate.length > 1) {
-        if (candidate.toLowerCase() === "bro") return "Bro";
-        if (candidate.toLowerCase() === "mom") return "Mom";
-        if (candidate.toLowerCase() === "dad") return "Dad";
-        return cleanName(candidate);
-      }
+    const m = text.match(regex);
+    if (m?.[1] && !stop.test(m[1]) && m[1].length > 1) {
+      return cleanName(m[1]);
     }
   }
-
   return "Someone Dear";
 }
 
 function extractSender(text: string): string {
-  const fromMatch = text.match(/\b(?:from|signed|by)\s+([A-Z]?[a-zA-Z]{2,20})\b/i);
-  if (fromMatch && fromMatch[1]) {
-    const word = fromMatch[1].toLowerCase();
-    if (!["the", "your", "my", "our", "me", "us", "heart"].includes(word)) {
-      return cleanName(fromMatch[1]);
-    }
+  const m = text.match(/\b(?:from|signed|by)\s+([A-Z]?[a-zA-Z]{2,20})\b/i);
+  if (m?.[1] && !["the", "your", "my", "our", "me", "us", "heart"].includes(m[1].toLowerCase())) {
+    return cleanName(m[1]);
   }
   return "With Love";
 }
 
-function extractInterest(text: string): string | null {
-  const lower = text.toLowerCase();
-  const matches = [
-    { key: "football", phrase: "watching every match like a championship final" },
-    { key: "soccer", phrase: "celebrating every late-minute goal like it's a world cup" },
-    { key: "basketball", phrase: "calling every play from the living room couch" },
-    { key: "coffee", phrase: "treating espresso as an essential life force" },
-    { key: "taco", phrase: "turning late-night tacos into a sacred ritual" },
-    { key: "pizza", phrase: "debating the objectively best slice in town" },
-    { key: "music", phrase: "making every car ride feel like a movie soundtrack" },
-    { key: "travel", phrase: "chasing stamp-filled passports and spontaneous detours" },
-    { key: "coding", phrase: "turning caffeine and stubborn bugs into magic" },
-    { key: "gaming", phrase: "refusing to end the night on a loss" },
-    { key: "book", phrase: "disappearing happily into another chapter" },
-    { key: "dog", phrase: "getting distracted by every dog across the street" },
-    { key: "cat", phrase: "quietly negotiating with a very opinionated cat" },
-    { key: "cooking", phrase: "making the whole kitchen smell like pure comfort" },
-    { key: "gym", phrase: "never skipping the pep talk before a heavy set" },
-    { key: "photo", phrase: "capturing the tiny golden moments everyone else misses" },
-  ];
-  const found = matches.find((m) => lower.includes(m.key));
-  return found ? found.phrase : null;
+function extractCustomDetail(text: string): string {
+  const l = text.toLowerCase();
+  if (l.includes("football")) return " From watching every match like a championship final, you turn every ordinary day into a highlight reel.";
+  if (l.includes("coffee")) return " May your espresso always be hot and your mornings unhurried.";
+  if (l.includes("baby boy")) return " This little boy is already so deeply lucky to be greeted by your warmth and laughter.";
+  if (l.includes("baby girl")) return " This little girl is already surrounded by more love than words could ever measure.";
+  if (l.includes("med school") || l.includes("doctor")) return " Every sleepless night and textbook page led straight to the moment you earned that title.";
+  if (l.includes("bakery") || l.includes("cafe")) return " May every morning smell of fresh starts and every doorway stay bright with welcome.";
+  if (l.includes("dog") || l.includes("puppy")) return " May every walk be sunny and every treat well-earned.";
+  return "";
 }
 
-function extractMilestone(text: string): string | null {
-  const match = text.match(/\b(\d+)[- ]year(?:s)?\b/i);
-  if (match) return `${match[1]}-year`;
-  return null;
-}
-
-function defaultsForOccasion(occasion: Occasion): {
+function presetForScene(scene: SceneTheme): {
+  paperStock: PaperStock;
+  motif: string;
+  fontStyle: FontStyle;
+  frameStyle: FrameStyle;
+  alignment: "left" | "center";
+  waxFinish: WaxFinish;
   suggestedReveal: RevealMode;
   particleEffect: ParticleEffect;
+  stampText: string;
+  greetingLabel: string;
+  dateLine: string;
+  customMonogram: string;
 } {
-  switch (occasion) {
-    case "birthday":
-      return { suggestedReveal: "wax_seal", particleEffect: "confetti" };
+  switch (scene) {
+    case "baby_shower":
+      return {
+        paperStock: "ivory",
+        motif: "sun",
+        fontStyle: "script",
+        frameStyle: "arch",
+        alignment: "center",
+        waxFinish: "ivory",
+        suggestedReveal: "wax_seal",
+        particleEffect: "sparkles",
+        stampText: "BABY SHOWER",
+        greetingLabel: "Welcome, Little One",
+        dateLine: "A Sweet New Beginning",
+        customMonogram: "B",
+      };
+    case "wedding":
+      return {
+        paperStock: "parchment",
+        motif: "rings",
+        fontStyle: "script",
+        frameStyle: "filigree",
+        alignment: "center",
+        waxFinish: "gold",
+        suggestedReveal: "wax_seal",
+        particleEffect: "sparkles",
+        stampText: "CELEBRATION OF LOVE",
+        greetingLabel: "To Forever Together",
+        dateLine: "Wedding Edition",
+        customMonogram: "W",
+      };
+    case "graduation":
+      return {
+        paperStock: "midnight",
+        motif: "crest",
+        fontStyle: "serif",
+        frameStyle: "hairline",
+        alignment: "center",
+        waxFinish: "gold",
+        suggestedReveal: "fold_open",
+        particleEffect: "confetti",
+        stampText: "GRADUATION HONORS",
+        greetingLabel: "Congratulations Graduate",
+        dateLine: "Class of 2026",
+        customMonogram: "G",
+      };
+    case "housewarming":
+      return {
+        paperStock: "parchment",
+        motif: "olive",
+        fontStyle: "italic",
+        frameStyle: "crest",
+        alignment: "center",
+        waxFinish: "bronze",
+        suggestedReveal: "fold_open",
+        particleEffect: "sparkles",
+        stampText: "NEW HOME EDITION",
+        greetingLabel: "Welcome Home",
+        dateLine: "First Keys",
+        customMonogram: "H",
+      };
+    case "get_well":
+      return {
+        paperStock: "ivory",
+        motif: "botanical",
+        fontStyle: "italic",
+        frameStyle: "arch",
+        alignment: "center",
+        waxFinish: "ivory",
+        suggestedReveal: "fold_open",
+        particleEffect: "sparkles",
+        stampText: "WARMEST WISHES",
+        greetingLabel: "Sending Gentle Strength",
+        dateLine: "Thinking of You",
+        customMonogram: "W",
+      };
+    case "celebration":
+      return {
+        paperStock: "obsidian",
+        motif: "starburst",
+        fontStyle: "serif",
+        frameStyle: "hairline",
+        alignment: "center",
+        waxFinish: "gold",
+        suggestedReveal: "scratch_reveal",
+        particleEffect: "confetti",
+        stampText: "CONGRATULATIONS",
+        greetingLabel: "Well Deserved",
+        dateLine: "Milestone Moment",
+        customMonogram: "C",
+      };
+    case "thank_you":
+      return {
+        paperStock: "ivory",
+        motif: "olive",
+        fontStyle: "italic",
+        frameStyle: "filigree",
+        alignment: "center",
+        waxFinish: "gold",
+        suggestedReveal: "wax_seal",
+        particleEffect: "sparkles",
+        stampText: "WITH GRATITUDE",
+        greetingLabel: "Thank You Kindly",
+        dateLine: "A Note of Thanks",
+        customMonogram: "T",
+      };
     case "christmas":
-      return { suggestedReveal: "fold_open", particleEffect: "snow" };
+      return {
+        paperStock: "pine",
+        motif: "pines",
+        fontStyle: "script",
+        frameStyle: "filigree",
+        alignment: "center",
+        waxFinish: "gold",
+        suggestedReveal: "fold_open",
+        particleEffect: "snow",
+        stampText: "WINTER EDITION",
+        greetingLabel: "Merry Christmas",
+        dateLine: "December 25, 2026",
+        customMonogram: "C",
+      };
     case "new_year":
-      return { suggestedReveal: "scratch_reveal", particleEffect: "sparkles" };
+      return {
+        paperStock: "midnight",
+        motif: "fireworks",
+        fontStyle: "italic",
+        frameStyle: "arch",
+        alignment: "center",
+        waxFinish: "gold",
+        suggestedReveal: "scratch_reveal",
+        particleEffect: "sparkles",
+        stampText: "MIDNIGHT CHAPTER",
+        greetingLabel: "Happy New Year",
+        dateLine: "January 1, 2027",
+        customMonogram: "27",
+      };
     case "anniversary":
-      return { suggestedReveal: "wax_seal", particleEffect: "hearts" };
+      return {
+        paperStock: "wine",
+        motif: "rings",
+        fontStyle: "script",
+        frameStyle: "filigree",
+        alignment: "center",
+        waxFinish: "bronze",
+        suggestedReveal: "wax_seal",
+        particleEffect: "hearts",
+        stampText: "KEEPSAKE NO. 01",
+        greetingLabel: "Happy Anniversary",
+        dateLine: "One Year Together",
+        customMonogram: "A",
+      };
+    case "birthday":
+      return {
+        paperStock: "ivory",
+        motif: "starburst",
+        fontStyle: "serif",
+        frameStyle: "hairline",
+        alignment: "left",
+        waxFinish: "gold",
+        suggestedReveal: "wax_seal",
+        particleEffect: "confetti",
+        stampText: "ANOTHER YEAR BRIGHTER",
+        greetingLabel: "Happy Birthday",
+        dateLine: "Milestone Edition",
+        customMonogram: "B",
+      };
     default:
-      return { suggestedReveal: "fold_open", particleEffect: "sparkles" };
+      return {
+        paperStock: "parchment",
+        motif: "botanical",
+        fontStyle: "italic",
+        frameStyle: "crest",
+        alignment: "left",
+        waxFinish: "ivory",
+        suggestedReveal: "fold_open",
+        particleEffect: "sparkles",
+        stampText: "VELLUM POST",
+        greetingLabel: "Thinking of You",
+        dateLine: "Sent Today",
+        customMonogram: "V",
+      };
   }
 }
 
 export function parseAndGenerateLocal(rawPrompt: string): LetterCard {
   const prompt = rawPrompt.trim();
-  const occasion = detectOccasion(prompt);
+  const sceneTheme = detectScene(prompt);
+  const occasion = mapSceneToOccasion(sceneTheme);
   const tone = detectTone(prompt);
   const recipientName = extractRecipient(prompt);
   const senderName = extractSender(prompt);
-  const interest = extractInterest(prompt);
-  const milestone = extractMilestone(prompt);
-  const { suggestedReveal, particleEffect } = defaultsForOccasion(occasion);
+  const extra = extractCustomDetail(prompt);
+  const preset = presetForScene(sceneTheme);
 
-  const interestLine = interest
-    ? ` From ${interest}, you somehow make every ordinary day feel unforgettable.`
-    : "";
-
-  const templates: Record<Occasion, Record<Tone, { headline: string; body: string }>> = {
+  const copyByScene: Record<SceneTheme, { headline: string; body: string }> = {
+    baby_shower: {
+      headline: `A Sweet Arrival Awaits, ${recipientName}`,
+      body: `What a joy it is to celebrate this brightest new chapter with you. Tiny shoes, quiet lullabies, and a love bigger than anything you have ever known are just around the corner.${extra} Wishing you restful days, gentle laughter, and a nursery filled with pure wonder.`,
+    },
+    wedding: {
+      headline: `To a Lifetime Together, ${recipientName}`,
+      body: `May the vows you share today become the quiet anchor of every season ahead—bright in ordinary mornings, steady through every storm, and rich with laughter around a full table.${extra} Wishing you an unforgettable beginning and a love that only deepens with time.`,
+    },
+    graduation: {
+      headline: `So Proud of You, ${recipientName}`,
+      body: `You showed up, stayed curious, and turned quiet dedication into a milestone worth framing forever.${extra} Pause tonight and savor how far you have climbed—the next chapter is yours to write boldly and brilliantly.`,
+    },
+    housewarming: {
+      headline: `Warmest Welcome Home, ${recipientName}`,
+      body: `May these new walls hold gentle mornings, late-night stories, music drifting from the kitchen, and friends who always stay a little longer than planned.${extra} Wishing you peace, comfort, and endless joy in every room.`,
+    },
+    get_well: {
+      headline: `Gentle Days Ahead, ${recipientName}`,
+      body: `Take all the quiet rest you need while brighter mornings make their way back to you. You are held tightly in our thoughts—no rush, no pressure, only warm wishes for steady strength and comfort.${extra}`,
+    },
+    celebration: {
+      headline: `Here's to This Victory, ${recipientName}`,
+      body: `Big moments are built out of countless quiet ones nobody else sees—and you earned every single applause line today.${extra} Raise a glass, soak in the pride, and keep chasing what lights you up.`,
+    },
+    thank_you: {
+      headline: `With Deepest Gratitude, ${recipientName}`,
+      body: `Kindness like yours lingers long after the moment has passed. I simply wanted to put into ink how genuinely grateful I am for your thoughtfulness, time, and steady heart.${extra} Thank you—truly.`,
+    },
     birthday: {
-      heartfelt: {
-        headline: `Happy Birthday, ${recipientName}`,
-        body: `Another trip around the sun looks remarkably good on you.${interestLine} Thank you for the steadiness, laughter, and unmistakable light you bring into every room you enter. May this next year meet you with deep rest, brave beginnings, and moments worth framing forever.`,
-      },
-      funny: {
-        headline: `Still Unbeaten, ${recipientName}`,
-        body: `Congratulations on surviving another year of questionable decisions and elite storytelling.${interestLine} Consider this your official permission slip to eat cake first, ignore adulting until Monday, and celebrate like the candles aren't becoming a mild fire hazard. Here's to extra-time wins all year long.`,
-      },
-      poetic: {
-        headline: `A New Season Begins for ${recipientName}`,
-        body: `May the year ahead unfold like velvet paper—quietly generous, unexpectedly bright, and written at your own unhurried pace.${interestLine} You carry warmth the way evening carries lantern light. Happy birthday to a rare and luminous soul.`,
-      },
-      short: {
-        headline: `Here's to You, ${recipientName}`,
-        body: `Wishing you the kind of birthday that lingers in the best way—big laughs, favorite people, and everything good rushing toward you this year.${interestLine}`,
-      },
+      headline:
+        tone === "funny"
+          ? `Still Unbeaten, ${recipientName}`
+          : `Happy Birthday, ${recipientName}`,
+      body:
+        tone === "funny"
+          ? `Another year of questionable tactics, unmatched loyalty, and elite storytelling.${extra} Cake first, responsibilities Monday—here's to unforgettable wins all year long.`
+          : `Another trip around the sun looks remarkably bright on you.${extra} May this year bring deep rest, bold beginnings, and moments worth keeping forever.`,
     },
     christmas: {
-      heartfelt: {
-        headline: `Warmest Christmas Wishes, ${recipientName}`,
-        body: `As the lights settle low and December slows the world down, I wanted to pause and tell you how grateful I am for you.${interestLine} Wishing you slow mornings, full tables, soft music, and a peace that stays long after the ornaments are tucked away.`,
-      },
-      funny: {
-        headline: `Merry Christmas, ${recipientName} (No Coal This Year)`,
-        body: `Somehow we made it through the entire year with our friendship intact and only mildly questionable choices.${interestLine} May your stocking be heavy, your leftovers legendary, and your relatives ask zero awkward questions before dessert. Merry Christmas!`,
-      },
-      poetic: {
-        headline: `Under Winter's Quiet Glow`,
-        body: `December asks us to gather close to what endures—lantern light, gentle silence, and the people who feel like shelter.${interestLine} May this Christmas wrap you in quiet wonder and carry gentle warmth straight into the coming year.`,
-      },
-      short: {
-        headline: `Merry Christmas, ${recipientName}`,
-        body: `Sending winter warmth, easy laughter, and a bright, peaceful holiday straight to your doorstep.${interestLine}`,
-      },
+      headline: `Warmest Christmas Wishes, ${recipientName}`,
+      body: `As December settles softly over the city, may your home glow with candlelight, slow mornings, generous laughter, and peace that endures long past the season.${extra}`,
     },
     new_year: {
-      heartfelt: {
-        headline: `To Everything Waiting for You, ${recipientName}`,
-        body: `Thank you for being part of the memories that anchored this year.${interestLine} As the calendar turns, I hope you step into the new chapter feeling proud of how far you've come and wildly hopeful about what hasn't arrived yet. Happy New Year.`,
-      },
-      funny: {
-        headline: `New Year, Same Legend`,
-        body: `Let's make a pact: this year we keep the good habits until at least February and upgrade the snacks immediately.${interestLine} Cheers to fresh notebooks, bold plans, and laughing our way through every plot twist 2027 throws our way.`,
-      },
-      poetic: {
-        headline: `To the Unwritten Hours`,
-        body: `Midnight does not erase the chapters behind us; it simply hands us a clean margin and a steadier pen.${interestLine} Step gently into what comes next. May the coming year answer your quietest hopes in bright, unmistakable daylight.`,
-      },
-      short: {
-        headline: `Happy New Year, ${recipientName}`,
-        body: `Here's to clean pages, brighter mornings, and the kind of joy that finds you unexpectedly all year long.`,
-      },
+      headline: `To the Unwritten Hours, ${recipientName}`,
+      body: `Midnight does not erase the chapters behind us; it simply hands us a clean page and a steadier pen.${extra} Step lightly into 2027—may it answer your quietest hopes in bright daylight.`,
     },
     anniversary: {
-      heartfelt: {
-        headline: milestone
-          ? `Our ${milestone} Chapter, ${recipientName}`
-          : `Still Choosing You, ${recipientName}`,
-        body: `Every ordinary day somehow softens when I get to share it with you—the quiet coffees, the unscripted laughter, the comfort of knowing we're on the same side of every storm.${interestLine} Thank you for loving me with such grace. If this is our story so far, I want every single page that follows.`,
-      },
-      funny: {
-        headline: milestone
-          ? `Survived ${milestone} Together!`
-          : `Still My Favorite Roommate`,
-        body: `Happy anniversary to the person who still steals my snacks, finishes my sentences, and somehow makes my weirdest days ten times better.${interestLine} No refunds, no exchanges—just a lifetime renewal of us.`,
-      },
-      poetic: {
-        headline: milestone
-          ? `${milestone}s of Quiet Wonder`
-          : `Where Every Road Turns Home`,
-        body: `Love rarely arrives in thunder; it arrives in the hush of two cups side by side, in hands that find each other without looking.${interestLine} Time only deepens the ink on what we are writing together. Happy anniversary, my heart.`,
-      },
-      short: {
-        headline: `Always You, ${recipientName}`,
-        body: `Another milestone down, forever left to savor. Thank you for turning simple days into my favorite memories.`,
-      },
+      headline: `Our Chapter Together, ${recipientName}`,
+      body: `Every ordinary day softens when shared with you—the quiet coffees, the unscripted laughter, the comfort of knowing we walk side by side.${extra} If this is our story so far, I want every page that follows.`,
     },
     general: {
-      heartfelt: {
-        headline: `Just Because I Thought of You, ${recipientName}`,
-        body: `No calendar required to tell someone they matter. I just wanted to send a small note across the noise to remind you how deeply appreciated you are.${interestLine} Thank you for being unmistakably, wonderfully yourself.`,
-      },
-      funny: {
-        headline: `Unsolicited Appreciation Alert`,
-        body: `Relax—nothing is wrong, I just remembered how great you are and figured I'd put it in writing before you forget.${interestLine} Carry on being awesome; consider this your official fan mail.`,
-      },
-      poetic: {
-        headline: `An Unscheduled Keepsake`,
-        body: `Some notes deserve no occasion at all—only a quiet pause and an open envelope.${interestLine} May this find you at the exact hour you needed a reminder that your presence leaves a trail of light.`,
-      },
-      short: {
-        headline: `For You, ${recipientName}`,
-        body: `Just a quick reminder today: you are deeply appreciated, wildly loved, and doing better than you think.`,
-      },
+      headline: `Just Because I Thought of You, ${recipientName}`,
+      body: `No calendar required to tell someone they matter. I just wanted to send a quiet note across the noise to remind you how deeply appreciated you are.${extra}`,
     },
   };
 
-  const chosen = templates[occasion][tone];
+  const chosen = copyByScene[sceneTheme];
 
   return {
     occasion,
+    sceneTheme,
     tone,
     recipientName,
     senderName,
     headline: chosen.headline,
     body: chosen.body,
-    suggestedReveal,
-    particleEffect,
+    suggestedReveal: preset.suggestedReveal,
+    particleEffect: preset.particleEffect,
+    paperStock: preset.paperStock,
+    motif: preset.motif,
+    fontStyle: preset.fontStyle,
+    frameStyle: preset.frameStyle,
+    alignment: preset.alignment,
+    waxFinish: preset.waxFinish,
+    stampText: preset.stampText,
+    greetingLabel: preset.greetingLabel,
+    dateLine: preset.dateLine,
+    customMonogram: preset.customMonogram,
+    decorIntensity: "festive",
+    showTopArt: true,
+    showCornerArt: true,
+    showCenterArt: true,
+    showScatter: true,
   };
 }
 
@@ -280,6 +444,9 @@ function sanitizeCard(
     occasion: VALID_OCCASIONS.includes(candidate.occasion as Occasion)
       ? (candidate.occasion as Occasion)
       : fallback.occasion,
+    sceneTheme: VALID_SCENES.includes(candidate.sceneTheme as SceneTheme)
+      ? (candidate.sceneTheme as SceneTheme)
+      : fallback.sceneTheme,
     tone: VALID_TONES.includes(candidate.tone as Tone)
       ? (candidate.tone as Tone)
       : fallback.tone,
@@ -299,16 +466,47 @@ function sanitizeCard(
       typeof candidate.body === "string" && candidate.body.trim()
         ? candidate.body.trim().slice(0, 1600)
         : fallback.body,
-    suggestedReveal: VALID_REVEALS.includes(
-      candidate.suggestedReveal as RevealMode
-    )
+    suggestedReveal: VALID_REVEALS.includes(candidate.suggestedReveal as RevealMode)
       ? (candidate.suggestedReveal as RevealMode)
       : fallback.suggestedReveal,
-    particleEffect: VALID_PARTICLES.includes(
-      candidate.particleEffect as ParticleEffect
-    )
+    particleEffect: VALID_PARTICLES.includes(candidate.particleEffect as ParticleEffect)
       ? (candidate.particleEffect as ParticleEffect)
       : fallback.particleEffect,
+    paperStock: VALID_STOCKS.includes(candidate.paperStock as PaperStock)
+      ? (candidate.paperStock as PaperStock)
+      : fallback.paperStock,
+    fontStyle: VALID_FONTS.includes(candidate.fontStyle as FontStyle)
+      ? (candidate.fontStyle as FontStyle)
+      : fallback.fontStyle,
+    frameStyle: VALID_FRAMES.includes(candidate.frameStyle as FrameStyle)
+      ? (candidate.frameStyle as FrameStyle)
+      : fallback.frameStyle,
+    waxFinish: VALID_WAX.includes(candidate.waxFinish as WaxFinish)
+      ? (candidate.waxFinish as WaxFinish)
+      : fallback.waxFinish,
+    stampText:
+      typeof candidate.stampText === "string" && candidate.stampText.trim()
+        ? candidate.stampText.trim().slice(0, 32).toUpperCase()
+        : fallback.stampText,
+    greetingLabel:
+      typeof candidate.greetingLabel === "string" && candidate.greetingLabel.trim()
+        ? candidate.greetingLabel.trim().slice(0, 50)
+        : fallback.greetingLabel,
+    dateLine:
+      typeof candidate.dateLine === "string" && candidate.dateLine.trim()
+        ? candidate.dateLine.trim().slice(0, 40)
+        : fallback.dateLine,
+    customMonogram:
+      typeof candidate.customMonogram === "string" && candidate.customMonogram.trim()
+        ? candidate.customMonogram.trim().slice(0, 2).toUpperCase()
+        : fallback.customMonogram,
+    alignment: candidate.alignment === "center" ? "center" : fallback.alignment,
+    motif: fallback.motif,
+    decorIntensity: "festive",
+    showTopArt: true,
+    showCornerArt: true,
+    showCenterArt: true,
+    showScatter: true,
   };
 }
 
@@ -324,16 +522,26 @@ export async function generateLetterFromPrompt(
 
   try {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const systemInstruction = `You are Vellum, an editorial stationery writer and intent detector.
-Parse the user's request and craft a refined, deeply human digital greeting card/letter.
+    const systemInstruction = `You are Vellum, a luxury bespoke stationery designer and writer.
+Match ANY event the user describes — Baby Shower, Wedding, Graduation, Housewarming, Get Well, Thank You, Promotion, Retirement, Birthday, Christmas, New Year, Anniversary, Eid, Diwali, etc.
 Return ONLY valid JSON matching this exact schema:
 {
   "occasion": "birthday" | "christmas" | "new_year" | "anniversary" | "general",
+  "sceneTheme": "birthday" | "christmas" | "new_year" | "anniversary" | "baby_shower" | "wedding" | "graduation" | "housewarming" | "get_well" | "celebration" | "thank_you" | "general",
   "tone": "heartfelt" | "funny" | "poetic" | "short",
   "recipientName": "string",
   "senderName": "string",
-  "headline": "string (poetic or witty 3-7 words)",
-  "body": "string (35-85 words unless short tone, crisp editorial prose, no emojis, no markdown)",
+  "headline": "string (poetic or witty 3-7 words tailored to the exact event)",
+  "body": "string (35-80 words, crisp warm prose, no emojis, no markdown)",
+  "stampText": "string (2-3 uppercase words like BABY SHOWER, CLASS OF 2026, WELCOME HOME)",
+  "greetingLabel": "string (short tailored greeting like Welcome, Little One)",
+  "dateLine": "string (short occasion subtitle or date)",
+  "customMonogram": "string (1-2 uppercase letters)",
+  "paperStock": "ivory" | "parchment" | "obsidian" | "pine" | "midnight" | "wine",
+  "fontStyle": "serif" | "italic" | "script" | "minimal",
+  "frameStyle": "hairline" | "arch" | "filigree" | "crest" | "minimal",
+  "alignment": "left" | "center",
+  "waxFinish": "gold" | "bronze" | "obsidian" | "ivory",
   "suggestedReveal": "wax_seal" | "fold_open" | "scratch_reveal",
   "particleEffect": "sparkles" | "snow" | "hearts" | "confetti"
 }`;
@@ -345,28 +553,23 @@ Return ONLY valid JSON matching this exact schema:
         contents: [
           {
             role: "user",
-            parts: [{ text: `${systemInstruction}\n\nUser prompt: "${prompt}"` }],
+            parts: [{ text: `${systemInstruction}\n\nNote: "${prompt}"` }],
           },
         ],
         generationConfig: {
           responseMimeType: "application/json",
-          temperature: 0.8,
+          temperature: 0.85,
         },
       }),
       signal: AbortSignal.timeout(12000),
     });
 
-    if (!res.ok) {
-      return { card: fallback, source: "local" };
-    }
-
+    if (!res.ok) return { card: fallback, source: "local" };
     const data = (await res.json()) as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
     };
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      return { card: fallback, source: "local" };
-    }
+    if (!rawText) return { card: fallback, source: "local" };
 
     const parsed = JSON.parse(rawText) as Partial<LetterCard>;
     return { card: sanitizeCard(parsed, fallback), source: "gemini" };

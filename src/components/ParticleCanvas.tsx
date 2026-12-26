@@ -21,7 +21,7 @@ interface Particle {
   vRot: number;
   alpha: number;
   phase: number;
-  kind: "blush" | "cyan" | "maroon";
+  kind: "ivory" | "gold" | "noir-soft";
   shape: "dot" | "petal" | "heart" | "ribbon" | "flake" | "spark";
 }
 
@@ -81,7 +81,7 @@ export default function ParticleCanvas({
     const makeParticle = (randomY = true): Particle => {
       const r = Math.random();
       const kind: Particle["kind"] =
-        r < 0.62 ? "blush" : r < 0.9 ? "cyan" : "maroon";
+        r < 0.62 ? "ivory" : r < 0.9 ? "gold" : "noir-soft";
 
       let shape: Particle["shape"] = "dot";
       let size = 4 + Math.random() * 5;
@@ -89,8 +89,8 @@ export default function ParticleCanvas({
       let vy = -0.15 - Math.random() * 0.3;
 
       if (mode === "ambient") {
-        shape = kind === "cyan" ? "dot" : "petal";
-        size = kind === "cyan" ? 1.8 + Math.random() * 2.8 : 7 + Math.random() * 10;
+        shape = kind === "gold" ? "dot" : "petal";
+        size = kind === "gold" ? 1.8 + Math.random() * 2.8 : 7 + Math.random() * 10;
         vx = 0.12 + Math.random() * 0.25;
         vy = 0.15 + Math.random() * 0.32;
       } else if (mode === "snow") {
@@ -137,9 +137,9 @@ export default function ParticleCanvas({
 
     const colorFor = (p: Particle, twinkle: number): string => {
       const a = Math.max(0.08, Math.min(0.92, p.alpha * twinkle));
-      if (p.kind === "cyan") return `rgba(0, 229, 255, ${a.toFixed(3)})`;
-      if (p.kind === "maroon") return `rgba(74, 14, 23, ${(a * 0.9).toFixed(3)})`;
-      return `rgba(246, 214, 218, ${a.toFixed(3)})`;
+      if (p.kind === "gold") return `rgba(201, 169, 110, ${a.toFixed(3)})`;
+      if (p.kind === "noir-soft") return `rgba(27, 25, 23, ${(a * 0.9).toFixed(3)})`;
+      return `rgba(250, 246, 240, ${a.toFixed(3)})`;
     };
 
     let t = 0;
@@ -166,7 +166,7 @@ export default function ParticleCanvas({
         }
 
         const twinkle =
-          p.shape === "spark" || p.kind === "cyan"
+          p.shape === "spark" || p.kind === "gold"
             ? 0.55 + 0.45 * Math.sin(t * 2.2 + p.phase)
             : 1;
 
@@ -175,8 +175,8 @@ export default function ParticleCanvas({
         ctx.rotate(p.rotation);
         ctx.fillStyle = colorFor(p, twinkle);
 
-        if (p.kind === "cyan") {
-          ctx.shadowColor = "rgba(0, 229, 255, 0.7)";
+        if (p.kind === "gold") {
+          ctx.shadowColor = "rgba(201, 169, 110, 0.7)";
           ctx.shadowBlur = 10;
         }
 
