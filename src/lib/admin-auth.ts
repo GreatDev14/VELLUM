@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
+import type { NextRequest } from "next/server";
 
 export const ADMIN_COOKIE_NAME = "vellum_admin_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
@@ -10,12 +11,12 @@ function getAdminConfig(): {
   secret: string;
 } | null {
   const email = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
-  const password = process.env.ADMIN_PASSWORD || "";
+  const password = (process.env.ADMIN_PASSWORD || "").trim();
   if (!email || !password) return null;
 
-  // Derive stable signing secret from SESSION_SECRET or password + email fallback
+  const sessionSecret = (process.env.SESSION_SECRET || "").trim();
   const secret =
-    process.env.SESSION_SECRET ||
+    sessionSecret ||
     crypto
       .createHash("sha256")
       .update(`vellum:${email}:${password}`)
@@ -43,8 +44,9 @@ export function verifyAdminCredentials(
   if (!cfg) return { ok: false, reason: "unconfigured" };
 
   const normalizedEmail = emailInput.trim().toLowerCase();
+  const normalizedPassword = passwordInput.trim();
   const emailMatch = safeEqual(normalizedEmail, cfg.email);
-  const passwordMatch = safeEqual(passwordInput, cfg.password);
+  const passwordMatch = safeEqual(normalizedPassword, cfg.password);
 
   if (emailMatch && passwordMatch) return { ok: true };
   return { ok: false, reason: "invalid" };
@@ -102,15 +104,25 @@ export function verifySessionToken(token: string | undefined): {
   }
 }
 
-export async function getVerifiedAdminSession(): Promise<{
+export async function getVerifiedAdminSession(
+  request?: NextRequest
+): Promise<{
   authenticated: boolean;
   configured: boolean;
   email?: string;
 }> {
   const configured = isAdminAuthConfigured();
   if (!configured) return { authenticated: false, configured: false };
-  const jar = await cookies();
-  const token = jar.get(ADMIN_COOKIE_NAME)?.value;
+
+  let token: string | undefined;
+  if (request) {
+    token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  }
+  if (!token) {
+    const jar = await cookies();
+    token = jar.get(ADMIN_COOKIE_NAME)?.value;
+  }
+
   const res = verifySessionToken(token);
   return {
     authenticated: res.valid,
@@ -119,11 +131,20 @@ export async function getVerifiedAdminSession(): Promise<{
   };
 }
 
-export function cookieOptions() {
+export function isHttpsRequest(request?: NextRequest): boolean {
+  if (!request) return process.env.NODE_ENV === "production";
+  const forwardedProto = request.headers.get("x-forwarded-proto");
+  if (forwardedProto) {
+    return forwardedProto.split(",")[0].trim() === "https";
+  }
+  return request.url.startsWith("https://");
+}
+
+export function cookieOptions(request?: NextRequest) {
   return {
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(request),
     path: "/",
     maxAge: Math.floor(SESSION_TTL_MS / 1000),
   };

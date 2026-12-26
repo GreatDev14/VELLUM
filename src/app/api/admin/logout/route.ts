@@ -1,12 +1,12 @@
-import { NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME } from "@/lib/admin-auth";
+import { NextRequest, NextResponse } from "next/server";
+import { ADMIN_COOKIE_NAME, isHttpsRequest } from "@/lib/admin-auth";
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   const res = NextResponse.json({ ok: true });
   res.cookies.set(ADMIN_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(request),
     path: "/",
     maxAge: 0,
   });

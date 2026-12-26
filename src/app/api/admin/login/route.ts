@@ -5,10 +5,11 @@ import {
   createSessionToken,
   verifyAdminCredentials,
 } from "@/lib/admin-auth";
+import { getAnalyticsSummary } from "@/lib/analytics";
 
 const attempts = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 10 * 60 * 1000;
-const MAX_ATTEMPTS = 8;
+const MAX_ATTEMPTS = 12;
 
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
@@ -43,13 +44,13 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             error:
-              "Admin access is not configured yet. Set ADMIN_EMAIL and ADMIN_PASSWORD in your environment variables.",
+              "Admin access is not configured yet. Add ADMIN_EMAIL and ADMIN_PASSWORD in Vercel Environment Variables and redeploy.",
           },
           { status: 503 }
         );
       }
       return NextResponse.json(
-        { error: "Unauthorized email or password." },
+        { error: "Incorrect owner email or password." },
         { status: 401 }
       );
     }
@@ -62,13 +63,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Clear rate-limit count on success
     attempts.delete(ip);
 
-    const response = NextResponse.json({ ok: true, email: email.trim().toLowerCase() });
-    response.cookies.set(ADMIN_COOKIE_NAME, token, cookieOptions());
+    const summary = await getAnalyticsSummary();
+    const response = NextResponse.json({
+      ok: true,
+      adminEmail: email.trim().toLowerCase(),
+      summary,
+    });
+    response.cookies.set(ADMIN_COOKIE_NAME, token, cookieOptions(request));
     return response;
-  } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? `Sign-in failed: ${err.message}`
+            : "Invalid request.",
+      },
+      { status: 400 }
+    );
   }
 }

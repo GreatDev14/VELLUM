@@ -125,21 +125,34 @@ export default function AdminDashboard() {
   const loadStats = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      const res = await fetch("/api/admin/stats", { cache: "no-store" });
-      if (res.status === 401) {
+      const res = await fetch("/api/admin/stats", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      const data = (await res.json()) as {
+        adminEmail?: string;
+        summary?: AnalyticsSummary;
+        error?: string;
+        configured?: boolean;
+      };
+      if (res.status === 503) {
         setAuthState("logged_out");
+        setLoginError(
+          data.error ||
+            "Admin access is not configured yet. Set ADMIN_EMAIL and ADMIN_PASSWORD in Vercel and redeploy."
+        );
         setSummary(null);
         return;
       }
-      if (!res.ok) {
+      if (res.status === 401 || !res.ok || !data.summary) {
         setAuthState("logged_out");
+        if (!res.ok && res.status !== 401 && data.error) {
+          setLoginError(data.error);
+        }
+        setSummary(null);
         return;
       }
-      const data = (await res.json()) as {
-        adminEmail: string;
-        summary: AnalyticsSummary;
-      };
-      setAdminEmail(data.adminEmail);
+      setAdminEmail(data.adminEmail || "");
       setSummary(data.summary);
       setAuthState("logged_in");
     } catch {
@@ -151,20 +164,30 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/admin/stats", { cache: "no-store" })
+    fetch("/api/admin/stats", { cache: "no-store", credentials: "same-origin" })
       .then(async (res) => {
         if (!active) return;
-        if (res.status === 401 || !res.ok) {
+        const data = (await res.json()) as {
+          adminEmail?: string;
+          summary?: AnalyticsSummary;
+          error?: string;
+        };
+        if (!active) return;
+        if (res.status === 503) {
+          setAuthState("logged_out");
+          setLoginError(
+            data.error ||
+              "Admin access is not configured yet. Set ADMIN_EMAIL and ADMIN_PASSWORD in Vercel and redeploy."
+          );
+          setSummary(null);
+          return;
+        }
+        if (res.status === 401 || !res.ok || !data.summary) {
           setAuthState("logged_out");
           setSummary(null);
           return;
         }
-        const data = (await res.json()) as {
-          adminEmail: string;
-          summary: AnalyticsSummary;
-        };
-        if (!active) return;
-        setAdminEmail(data.adminEmail);
+        setAdminEmail(data.adminEmail || "");
         setSummary(data.summary);
         setAuthState("logged_in");
       })
@@ -184,14 +207,26 @@ export default function AdminDashboard() {
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({ email: emailInput, password: passwordInput }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as {
+        ok?: boolean;
+        adminEmail?: string;
+        summary?: AnalyticsSummary;
+        error?: string;
+      };
       if (!res.ok) {
         setLoginError(data.error || "Sign-in failed.");
         return;
       }
       setPasswordInput("");
+      if (data.summary && data.adminEmail) {
+        setAdminEmail(data.adminEmail);
+        setSummary(data.summary);
+        setAuthState("logged_in");
+        return;
+      }
       await loadStats();
     } catch {
       setLoginError("Network error. Please try again.");
