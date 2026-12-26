@@ -148,6 +148,7 @@ export default function CardStudio() {
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"paper" | "reveal">("paper");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [shareToast, setShareToast] = useState<string | null>(null);
 
   const previewRef = useRef<HTMLDivElement | null>(null);
   const tabPanelRef = useRef<HTMLDivElement | null>(null);
@@ -248,16 +249,44 @@ export default function CardStudio() {
       const url = `${window.location.origin}${sharePath}`;
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
+      setShareToast("Link copied — ready to paste & send");
       trackEvent({
         type: "card_shared",
         sceneTheme: card.sceneTheme || card.occasion,
         paperStock: card.paperStock,
         revealMode: card.suggestedReveal,
       });
-      window.setTimeout(() => setCopiedLink(false), 2200);
+      window.setTimeout(() => {
+        setCopiedLink(false);
+        setShareToast(null);
+      }, 2600);
     } catch {
       setError("Clipboard unavailable — use Open Card instead.");
     }
+  };
+
+  const handleNativeShare = async () => {
+    const url = `${window.location.origin}${sharePath}`;
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: `Vellum — For ${card.recipientName || "You"}`,
+          text: `A sealed letter for ${card.recipientName || "you"}. Tap to unfold:`,
+          url,
+        });
+        trackEvent({
+          type: "card_shared",
+          sceneTheme: card.sceneTheme || card.occasion,
+          paperStock: card.paperStock,
+          revealMode: card.suggestedReveal,
+          detail: "native_share",
+        });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return;
+      }
+    }
+    await handleCopyShareLink();
   };
 
   const handleExportPng = async () => {
@@ -1097,11 +1126,20 @@ export default function CardStudio() {
                   <div className="space-y-2.5 pt-1">
                     <button
                       type="button"
-                      onClick={handleCopyShareLink}
+                      onClick={() => void handleNativeShare()}
                       className="btn-gold flex w-full cursor-pointer items-center justify-center gap-2 rounded-full py-3.5 text-xs font-semibold tracking-[0.16em] uppercase"
                     >
+                      <Share2 className="h-4 w-4" />
+                      Share Letter
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyShareLink}
+                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-gold/45 bg-gold/10 py-3 text-xs font-semibold tracking-[0.16em] uppercase text-gold transition hover:bg-gold/20"
+                    >
                       {copiedLink ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                      {copiedLink ? "Share Link Copied" : "Copy Interactive Link"}
+                      {copiedLink ? "Link Copied" : "Copy Interactive Link"}
                     </button>
 
                     <button
@@ -1241,11 +1279,15 @@ export default function CardStudio() {
           </div>
 
           {/* Bottom Desk Action Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ivory/10 bg-noir/65 px-4 py-2.5 backdrop-blur-md">
-            <span className="inline-flex items-center gap-2 text-[10.5px] tracking-[0.16em] uppercase text-ivory/52">
-              <Sparkles className="h-3 w-3 text-gold" />
-              {occMeta.shortLabel} · {REVEAL_LABELS[card.suggestedReveal].label} ·{" "}
-              {PARTICLE_LABELS[card.particleEffect]}
+          <div className="flex flex-col gap-3 rounded-2xl border border-ivory/10 bg-noir/70 px-4 py-3 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between">
+            <span className="inline-flex items-center gap-2 text-[10.5px] tracking-[0.16em] uppercase text-ivory/58">
+              <Sparkles className="h-3 w-3 shrink-0 text-gold" />
+              {shareToast || (
+                <>
+                  {occMeta.shortLabel} · {REVEAL_LABELS[card.suggestedReveal].label} ·{" "}
+                  {PARTICLE_LABELS[card.particleEffect]}
+                </>
+              )}
             </span>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -1253,7 +1295,7 @@ export default function CardStudio() {
                 type="button"
                 onClick={() => void composeFromNote(note)}
                 disabled={isComposing}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ivory/16 px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase text-ivory/82 transition hover:border-gold/55 hover:text-gold disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ivory/16 px-3 py-2 text-[10px] font-semibold tracking-[0.14em] uppercase text-ivory/82 transition hover:border-gold/55 hover:text-gold disabled:opacity-50"
               >
                 <RefreshCw
                   className={`h-3 w-3 ${isComposing ? "animate-spin" : ""}`}
@@ -1265,10 +1307,37 @@ export default function CardStudio() {
                 type="button"
                 onClick={handleExportPng}
                 disabled={isExporting}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase text-gold transition hover:bg-gold/20 disabled:opacity-60"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ivory/20 px-3 py-2 text-[10px] font-semibold tracking-[0.14em] uppercase text-ivory/85 transition hover:border-gold/55 hover:text-gold disabled:opacity-60"
               >
                 <ImageDown className="h-3.5 w-3.5" />
-                {isExporting ? "Saving..." : "Save PNG"}
+                {isExporting ? "Saving..." : "PNG"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopyShareLink}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-gold/45 bg-gold/10 px-3.5 py-2 text-[10px] font-semibold tracking-[0.14em] uppercase text-gold transition hover:bg-gold/20 focus-gold"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy Link
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleNativeShare()}
+                className="btn-gold inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[10px] font-semibold tracking-[0.15em] uppercase"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                Share
               </button>
             </div>
           </div>
