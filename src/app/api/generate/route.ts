@@ -30,19 +30,24 @@ export async function POST(request: NextRequest) {
     const { card, source } = await generateLetterFromPrompt(prompt);
     const latencyMs = Date.now() - startedAt;
 
-    void recordAnalyticsEvent({
-      type: "letter_composed",
-      path: "/api/generate",
-      sceneTheme: card.sceneTheme || card.occasion,
-      occasion: card.occasion,
-      tone: card.tone,
-      paperStock: card.paperStock,
-      revealMode: card.suggestedReveal,
-      particleEffect: card.particleEffect,
-      source,
-      latencyMs,
-      device,
-    });
+    // Await so Vercel serverless doesn't freeze before persistence finishes
+    try {
+      await recordAnalyticsEvent({
+        type: "letter_composed",
+        path: "/api/generate",
+        sceneTheme: card.sceneTheme || card.occasion,
+        occasion: card.occasion,
+        tone: card.tone,
+        paperStock: card.paperStock,
+        revealMode: card.suggestedReveal,
+        particleEffect: card.particleEffect,
+        source,
+        latencyMs,
+        device,
+      });
+    } catch {
+      // never fail letter generation if analytics fails
+    }
 
     return NextResponse.json({
       card,
@@ -51,12 +56,16 @@ export async function POST(request: NextRequest) {
       generatedAt: new Date().toISOString(),
     });
   } catch (err) {
-    void recordAnalyticsEvent({
-      type: "error",
-      path: "/api/generate",
-      device,
-      detail: err instanceof Error ? err.message.slice(0, 100) : "Compose failed",
-    });
+    try {
+      await recordAnalyticsEvent({
+        type: "error",
+        path: "/api/generate",
+        device,
+        detail: err instanceof Error ? err.message.slice(0, 100) : "Compose failed",
+      });
+    } catch {
+      // ignore
+    }
     return NextResponse.json(
       { error: "Unable to compose your letter right now. Please try again." },
       { status: 500 }

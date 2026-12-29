@@ -253,6 +253,27 @@ export default function AdminDashboard() {
     await loadStats();
   };
 
+  const handleSendTestEvent = async () => {
+    try {
+      await fetch("/api/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          type: "letter_composed",
+          path: "/admin",
+          sceneTheme: "birthday",
+          paperStock: "ivory",
+          revealMode: "wax_seal",
+          detail: "admin_health_test",
+        }),
+      });
+      await loadStats();
+    } catch {
+      // ignore
+    }
+  };
+
   const handleExportCsv = () => {
     if (!summary) return;
     const header = [
@@ -495,11 +516,32 @@ export default function AdminDashboard() {
         </div>
 
         {summary?.storageBackend === "memory" && (
-          <div className="rounded-2xl border border-gold/30 bg-gold/8 px-4 py-3 text-xs leading-relaxed text-ivory/80">
-            Running in serverless in-memory mode. Add{" "}
-            <code className="font-mono text-gold">UPSTASH_REDIS_REST_URL</code> and{" "}
-            <code className="font-mono text-gold">UPSTASH_REDIS_REST_TOKEN</code> in
-            Vercel Environment Variables for persistent cross-region analytics.
+          <div className="rounded-2xl border border-gold/35 bg-gold/10 px-4 py-3.5 text-xs leading-relaxed text-ivory/85 space-y-2">
+            <p className="font-semibold text-gold-soft">
+              {summary.redisConfigured && summary.redisHealthy === false
+                ? "⚠ Redis connection failed — check your UPSTASH_REDIS_REST_URL & UPSTASH_REDIS_REST_TOKEN values."
+                : "Why stats stay at 0 on Vercel (Memory Mode):"}
+            </p>
+            <p className="text-ivory/75">
+              Vercel runs each API route in temporary, separate serverless containers—so without a database attached, events cannot be shared between{" "}
+              <code className="font-mono text-gold">/studio</code> and{" "}
+              <code className="font-mono text-gold">/admin</code>.
+            </p>
+            <p className="text-ivory/75">
+              <strong className="text-ivory">Fix in 30 seconds (free):</strong> In Vercel open{" "}
+              <strong>Storage → Create Database → Upstash for Redis</strong>, connect it to{" "}
+              <strong>VELLUM</strong>, and <strong>Redeploy</strong>. Vercel adds{" "}
+              <code className="font-mono text-gold">UPSTASH_REDIS_REST_URL</code> and{" "}
+              <code className="font-mono text-gold">UPSTASH_REDIS_REST_TOKEN</code> automatically and this badge turns{" "}
+              <strong className="text-gold">Redis Cloud</strong>.
+            </p>
+            <button
+              type="button"
+              onClick={() => void handleSendTestEvent()}
+              className="mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-gold/50 bg-gold/15 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold transition hover:bg-gold/25"
+            >
+              Send Test Event
+            </button>
           </div>
         )}
 

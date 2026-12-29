@@ -31,6 +31,8 @@ export type StorageBackend = "redis" | "file" | "memory";
 
 export interface AnalyticsSummary {
   storageBackend: StorageBackend;
+  redisConfigured: boolean;
+  redisHealthy: boolean | null;
   totalEvents: number;
   totals: {
     pageViews: number;
@@ -57,16 +59,25 @@ const REDIS_KEY = "vellum:analytics:events";
 const DATA_DIR = path.join(process.cwd(), ".data");
 const DATA_FILE = path.join(DATA_DIR, "analytics.json");
 
-// Module-level fallback ring buffer (safe across warm serverless invocations)
+const IS_VERCEL = process.env.VERCEL === "1" || Boolean(process.env.VERCEL_ENV);
+
+// Module-level warm memory store
 const globalForStore = globalThis as typeof globalThis & {
   __vellumEvents?: AnalyticsEvent[];
+  __vellumFileWritable?: boolean;
 };
 
 function getRedisConfig(): { url: string; token: string } | null {
-  const url =
-    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
-  const token =
-    process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
+  const url = (
+    process.env.UPSTASH_REDIS_REST_URL ||
+    process.env.KV_REST_API_URL ||
+    ""
+  ).trim();
+  const token = (
+    process.env.UPSTASH_REDIS_REST_TOKEN ||
+    process.env.KV_REST_API_TOKEN ||
+    ""
+  ).trim();
   if (url && token) return { url: url.replace(/\/$/, ""), token };
   return null;
 }
@@ -81,7 +92,7 @@ function getMemoryEvents(): AnalyticsEvent[] {
 async function redisCommand<T>(
   cfg: { url: string; token: string },
   command: Array<string | number>
-): Promise<T | null> {
+): Promise<{ ok: boolean; result: T | null }> {
   try {
     const res = await fetch(cfg.url, {
       method: "POST",
@@ -93,15 +104,34 @@ async function redisCommand<T>(
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { result?: T };
-    return data.result ?? null;
+    if (!res.ok) return { ok: false, result: null };
+    const data = (await res.json()) as { result?: T; error?: string };
+    if (data.error) return { ok: false, result: null };
+    return { ok: true, result: data.result ?? null };
   } catch {
-    return null;
+    return { ok: false, result: null };
+  }
+}
+
+async function canUseFileStore(): Promise<boolean> {
+  // Vercel serverless filesystem is read-only (/var/task)
+  if (IS_VERCEL) return false;
+  if (typeof globalForStore.__vellumFileWritable === "boolean") {
+    return globalForStore.__vellumFileWritable;
+  }
+  try {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.access(DATA_DIR);
+    globalForStore.__vellumFileWritable = true;
+    return true;
+  } catch {
+    globalForStore.__vellumFileWritable = false;
+    return false;
   }
 }
 
 async function readEventsFromFile(): Promise<AnalyticsEvent[] | null> {
+  if (!(await canUseFileStore())) return null;
   try {
     const raw = await fs.readFile(DATA_FILE, "utf8");
     const parsed = JSON.parse(raw) as unknown;
@@ -114,11 +144,13 @@ async function readEventsFromFile(): Promise<AnalyticsEvent[] | null> {
 }
 
 async function writeEventsToFile(events: AnalyticsEvent[]): Promise<boolean> {
+  if (!(await canUseFileStore())) return false;
   try {
     await fs.mkdir(DATA_DIR, { recursive: true });
     await fs.writeFile(DATA_FILE, JSON.stringify(events.slice(0, MAX_EVENTS)), "utf8");
     return true;
   } catch {
+    globalForStore.__vellumFileWritable = false;
     return false;
   }
 }
@@ -132,12 +164,12 @@ export async function recordAnalyticsEvent(
     timestamp: new Date().toISOString(),
   };
 
-  // Always keep warm memory mirror up to date
+  // Always mirror in memory so warm instances immediately see the event
   const mem = getMemoryEvents();
   mem.unshift(fullEvent);
   if (mem.length > MAX_EVENTS) mem.length = MAX_EVENTS;
 
-  // 1. Prefer Upstash Redis / Vercel KV when configured
+  // 1. Prefer Upstash Redis / Vercel KV when configured (MUST await on Vercel!)
   const redisCfg = getRedisConfig();
   if (redisCfg) {
     const pushed = await redisCommand<number>(redisCfg, [
@@ -145,13 +177,13 @@ export async function recordAnalyticsEvent(
       REDIS_KEY,
       JSON.stringify(fullEvent),
     ]);
-    if (pushed !== null) {
-      void redisCommand(redisCfg, ["LTRIM", REDIS_KEY, 0, MAX_EVENTS - 1]);
+    if (pushed.ok) {
+      await redisCommand(redisCfg, ["LTRIM", REDIS_KEY, 0, MAX_EVENTS - 1]);
       return "redis";
     }
   }
 
-  // 2. Try local JSON file store (works seamlessly in local dev / Node server)
+  // 2. Local writable JSON file store (skipped automatically on Vercel)
   const existing = await readEventsFromFile();
   if (existing !== null) {
     existing.unshift(fullEvent);
@@ -160,49 +192,73 @@ export async function recordAnalyticsEvent(
     }
   }
 
-  // 3. Safe in-memory fallback (never crashes read-only serverless)
+  // 3. In-memory fallback (works cleanly within warm container)
   return "memory";
 }
 
 export async function getAllAnalyticsEvents(): Promise<{
   events: AnalyticsEvent[];
   backend: StorageBackend;
+  redisConfigured: boolean;
+  redisHealthy: boolean | null;
 }> {
   const redisCfg = getRedisConfig();
   if (redisCfg) {
-    const rawList = await redisCommand<string[]>(redisCfg, [
+    const res = await redisCommand<string[]>(redisCfg, [
       "LRANGE",
       REDIS_KEY,
       0,
       MAX_EVENTS - 1,
     ]);
-    if (Array.isArray(rawList)) {
+    if (res.ok && Array.isArray(res.result)) {
       const parsed: AnalyticsEvent[] = [];
-      for (const item of rawList) {
+      for (const item of res.result) {
         try {
           parsed.push(JSON.parse(item) as AnalyticsEvent);
         } catch {
-          // ignore malformed entries
+          // skip malformed entry
         }
       }
-      return { events: parsed, backend: "redis" };
+      return {
+        events: parsed,
+        backend: "redis",
+        redisConfigured: true,
+        redisHealthy: true,
+      };
     }
+    // Redis configured, but call failed — surface health flag and fall back
+    return {
+      events: [...getMemoryEvents()],
+      backend: "memory",
+      redisConfigured: true,
+      redisHealthy: false,
+    };
   }
 
   const fileEvents = await readEventsFromFile();
   if (fileEvents !== null) {
-    return { events: fileEvents, backend: "file" };
+    return {
+      events: fileEvents,
+      backend: "file",
+      redisConfigured: false,
+      redisHealthy: null,
+    };
   }
 
-  return { events: [...getMemoryEvents()], backend: "memory" };
+  return {
+    events: [...getMemoryEvents()],
+    backend: "memory",
+    redisConfigured: false,
+    redisHealthy: null,
+  };
 }
 
 export async function clearAllAnalyticsEvents(): Promise<StorageBackend> {
   globalForStore.__vellumEvents = [];
   const redisCfg = getRedisConfig();
   if (redisCfg) {
-    await redisCommand(redisCfg, ["DEL", REDIS_KEY]);
-    return "redis";
+    const res = await redisCommand(redisCfg, ["DEL", REDIS_KEY]);
+    if (res.ok) return "redis";
   }
   const ok = await writeEventsToFile([]);
   return ok ? "file" : "memory";
@@ -226,7 +282,8 @@ function countSorted(
 }
 
 export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
-  const { events, backend } = await getAllAnalyticsEvents();
+  const { events, backend, redisConfigured, redisHealthy } =
+    await getAllAnalyticsEvents();
   const todayStr = new Date().toISOString().slice(0, 10);
 
   let pageViews = 0;
@@ -249,7 +306,10 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
     const d = new Date();
     d.setUTCDate(d.getUTCDate() - i);
     const key = d.toISOString().slice(0, 10);
-    const label = d.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+    const label = d.toLocaleDateString("en-US", {
+      weekday: "short",
+      timeZone: "UTC",
+    });
     dayBuckets.set(key, { label, views: 0, composed: 0, shares: 0 });
   }
 
@@ -298,6 +358,8 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
 
   return {
     storageBackend: backend,
+    redisConfigured,
+    redisHealthy,
     totalEvents: events.length,
     totals: {
       pageViews,

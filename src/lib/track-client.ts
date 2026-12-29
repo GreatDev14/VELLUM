@@ -15,8 +15,8 @@ export interface TrackPayload {
 }
 
 /**
- * Lightweight fire-and-forget analytics tracker.
- * Silently swallows network errors so it can never disrupt the app.
+ * Lightweight fire-and-forget analytics tracker using keepalive fetch.
+ * Silently swallows errors so it can never disrupt the user experience.
  */
 export function trackEvent(payload: TrackPayload): void {
   if (typeof window === "undefined") return;
@@ -26,17 +26,13 @@ export function trackEvent(payload: TrackPayload): void {
       path: payload.path || window.location.pathname,
     });
 
-    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-      const blob = new Blob([body], { type: "application/json" });
-      const sent = navigator.sendBeacon("/api/track", blob);
-      if (sent) return;
-    }
-
     void fetch("/api/track", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body,
       keepalive: true,
+      credentials: "same-origin",
+      cache: "no-store",
     }).catch(() => {
       // never throw on tracking
     });
