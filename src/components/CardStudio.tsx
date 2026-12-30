@@ -129,18 +129,24 @@ export default function CardStudio() {
     initialPromptParam ||
       "Write a romantic 1-year anniversary letter for Maya from Ethan"
   );
+  // Starter state uses clean neutral defaults without overwriting edits
   const [card, setCard] = useState<LetterCard>({
     ...HERO_MORPH_CARD,
-    paperStock: "wine",
-    occasion: "anniversary",
-    motif: "rings",
-    fontStyle: "script",
-    frameStyle: "filigree",
+    recipientName: "Friend",
+    senderName: "With Love",
+    headline: "A Note Worth Keeping",
+    body: "Write your own heartfelt message here—or switch to Draft to compose a custom letter for any birthday, Christmas, baby shower, wedding, graduation, or moment worth celebrating.",
+    paperStock: "ivory",
+    occasion: "general",
+    sceneTheme: "general",
+    motif: "botanical",
+    fontStyle: "italic",
+    frameStyle: "hairline",
     alignment: "center",
-    greetingLabel: "Happy Anniversary",
-    dateLine: "One Year Together",
-    waxFinish: "bronze",
-    stampText: "KEEPSAKE NO. 01",
+    greetingLabel: "For Someone Special",
+    dateLine: "Vellum Edition",
+    waxFinish: "gold",
+    stampText: "VELLUM POST",
   });
   const [isComposing, setIsComposing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -148,11 +154,14 @@ export default function CardStudio() {
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"paper" | "reveal">("paper");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [isCreatingLink, setIsCreatingLink] = useState(false);
   const [shareToast, setShareToast] = useState<string | null>(null);
 
   const previewRef = useRef<HTMLDivElement | null>(null);
   const tabPanelRef = useRef<HTMLDivElement | null>(null);
   const autoRanRef = useRef(false);
+  const shortLinkCacheRef = useRef<{ sig: string; path: string } | null>(null);
+  const userTouchedCardRef = useRef(false);
 
   useEffect(() => {
     if (!tabPanelRef.current) return;
@@ -172,7 +181,7 @@ export default function CardStudio() {
     );
   };
 
-  const composeFromNote = useCallback(async (inputNote: string) => {
+  const composeFromNote = useCallback(async (inputNote: string, isAutoStart = false) => {
     const clean = inputNote.trim();
     if (clean.length < 3) {
       setError("Write a short line about who and what you are celebrating.");
@@ -194,6 +203,8 @@ export default function CardStudio() {
         setError(data.error || "Could not compose your draft right now.");
         return;
       }
+      // Never overwrite edits the user already started making during an auto-load
+      if (isAutoStart && userTouchedCardRef.current) return;
       const m = OCCASION_META[data.card.occasion];
       setCard({
         ...data.card,
@@ -228,10 +239,11 @@ export default function CardStudio() {
     if (autoRanRef.current) return;
     autoRanRef.current = true;
     trackEvent({ type: "page_view", path: "/studio" });
-    const starter =
-      initialPromptParam ||
-      "Write a romantic 1-year anniversary letter for Maya from Ethan";
-    void composeFromNote(starter);
+    // ONLY auto-compose when arriving with an explicit ?prompt=... from the landing page.
+    // Never overwrite the card when opening /studio directly so user edits always stay intact!
+    if (initialPromptParam.trim().length >= 3) {
+      void composeFromNote(initialPromptParam, true);
+    }
   }, [initialPromptParam, composeFromNote]);
 
   const wordCount = card.body.trim().split(/\s+/).filter(Boolean).length;
@@ -244,12 +256,46 @@ export default function CardStudio() {
   const activeAlign = card.alignment || "left";
   const sharePath = `/open?c=${encodeCardPayload(card)}`;
 
+  /** Creates a short persistent /open/<id> link via Redis (falls back to ?c= only if DB unavailable). */
+  const createShortShareUrl = async (): Promise<string> => {
+    const sig = JSON.stringify(card);
+    if (shortLinkCacheRef.current && shortLinkCacheRef.current.sig === sig) {
+      return `${window.location.origin}${shortLinkCacheRef.current.path}`;
+    }
+
+    setIsCreatingLink(true);
+    try {
+      const res = await fetch("/api/cards", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ card }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          id?: string;
+          path?: string;
+          persistent?: boolean;
+        };
+        if (data.path && data.persistent) {
+          shortLinkCacheRef.current = { sig, path: data.path };
+          return `${window.location.origin}${data.path}`;
+        }
+      }
+    } catch {
+      // fallback below
+    } finally {
+      setIsCreatingLink(false);
+    }
+
+    return `${window.location.origin}${sharePath}`;
+  };
+
   const handleCopyShareLink = async () => {
     try {
-      const url = `${window.location.origin}${sharePath}`;
+      const url = await createShortShareUrl();
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
-      setShareToast("Link copied — ready to paste & send");
+      setShareToast("Short link copied — ready to paste & send");
       trackEvent({
         type: "card_shared",
         sceneTheme: card.sceneTheme || card.occasion,
@@ -266,7 +312,7 @@ export default function CardStudio() {
   };
 
   const handleNativeShare = async () => {
-    const url = `${window.location.origin}${sharePath}`;
+    const url = await createShortShareUrl();
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({
@@ -286,7 +332,17 @@ export default function CardStudio() {
         if ((err as Error)?.name === "AbortError") return;
       }
     }
-    await handleCopyShareLink();
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      setShareToast("Short link copied — ready to paste & send");
+      window.setTimeout(() => {
+        setCopiedLink(false);
+        setShareToast(null);
+      }, 2600);
+    } catch {
+      setError("Clipboard unavailable — use Open Card instead.");
+    }
   };
 
   const handleExportPng = async () => {
@@ -413,6 +469,12 @@ export default function CardStudio() {
       <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 gap-7 px-4 py-6 sm:px-8 sm:py-7 lg:grid-cols-12 lg:gap-10">
         {/* LEFT RAIL: Write / Design / Seal / Share */}
         <aside
+          onInputCapture={() => {
+            userTouchedCardRef.current = true;
+          }}
+          onClickCapture={() => {
+            userTouchedCardRef.current = true;
+          }}
           className={`flex-col lg:col-span-5 lg:flex xl:col-span-4 ${
             mobilePane === "edit" ? "flex" : "hidden"
           }`}
@@ -1316,7 +1378,8 @@ export default function CardStudio() {
               <button
                 type="button"
                 onClick={handleCopyShareLink}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-gold/45 bg-gold/10 px-3.5 py-2 text-[10px] font-semibold tracking-[0.14em] uppercase text-gold transition hover:bg-gold/20 focus-gold"
+                disabled={isCreatingLink}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-gold/45 bg-gold/10 px-3.5 py-2 text-[10px] font-semibold tracking-[0.14em] uppercase text-gold transition hover:bg-gold/20 focus-gold disabled:opacity-60"
               >
                 {copiedLink ? (
                   <>
@@ -1326,7 +1389,7 @@ export default function CardStudio() {
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5" />
-                    Copy Link
+                    {isCreatingLink ? "Saving..." : "Copy Link"}
                   </>
                 )}
               </button>
@@ -1334,10 +1397,11 @@ export default function CardStudio() {
               <button
                 type="button"
                 onClick={() => void handleNativeShare()}
-                className="btn-gold inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[10px] font-semibold tracking-[0.15em] uppercase"
+                disabled={isCreatingLink}
+                className="btn-gold inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[10px] font-semibold tracking-[0.15em] uppercase disabled:opacity-60"
               >
                 <Share2 className="h-3.5 w-3.5" />
-                Share
+                {isCreatingLink ? "Saving..." : "Share"}
               </button>
             </div>
           </div>

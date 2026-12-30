@@ -1,34 +1,84 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Sparkles } from "lucide-react";
-import { decodeCardPayload, SHOWCASE_CARDS } from "@/lib/types";
+import { MailX, Sparkles } from "lucide-react";
+import { decodeCardPayload, LetterCard } from "@/lib/types";
 import BrandMark from "./BrandMark";
 import RevealStage from "./RevealStage";
 import WelcomeCurtain from "./WelcomeCurtain";
 import { trackEvent } from "@/lib/track-client";
-import { useEffect } from "react";
 
-export default function OpenCardView() {
+interface OpenCardViewProps {
+  /** Pre-loaded card from short-link server route /open/[id] */
+  initialCard?: LetterCard | null;
+  /** Short card ID when opened via /open/[id] */
+  shortId?: string;
+}
+
+export default function OpenCardView({
+  initialCard,
+  shortId,
+}: OpenCardViewProps) {
   const searchParams = useSearchParams();
   const encoded = searchParams.get("c") || "";
 
   const card = useMemo(() => {
-    if (!encoded) return SHOWCASE_CARDS[3];
-    return decodeCardPayload(encoded) || SHOWCASE_CARDS[3];
-  }, [encoded]);
+    if (shortId) return initialCard ?? null;
+    if (initialCard) return initialCard;
+    if (!encoded) return null;
+    return decodeCardPayload(encoded);
+  }, [initialCard, shortId, encoded]);
 
   useEffect(() => {
     trackEvent({
       type: "page_view",
-      path: "/open",
-      sceneTheme: card.sceneTheme || card.occasion,
-      paperStock: card.paperStock,
-      revealMode: card.suggestedReveal,
+      path: shortId ? `/open/${shortId}` : "/open",
+      sceneTheme: card?.sceneTheme || card?.occasion,
+      paperStock: card?.paperStock,
+      revealMode: card?.suggestedReveal,
     });
-  }, [card.sceneTheme, card.occasion, card.paperStock, card.suggestedReveal]);
+  }, [shortId, card?.sceneTheme, card?.occasion, card?.paperStock, card?.suggestedReveal]);
+
+  if (!card) {
+    return (
+      <div className="atelier-grid relative flex min-h-screen w-full flex-col items-center justify-between overflow-x-hidden px-4 py-6 sm:px-10">
+        <header className="flex w-full max-w-4xl items-center justify-between gap-3">
+          <BrandMark href="/studio" />
+          <Link
+            href="/studio"
+            className="btn-gold inline-flex items-center gap-2 rounded-full px-4 py-2 text-[10.5px] font-semibold tracking-[0.15em] uppercase"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Create Your Own</span>
+          </Link>
+        </header>
+
+        <main className="glass-atelier my-12 flex w-full max-w-md flex-col items-center rounded-3xl p-8 text-center">
+          <MailX className="mb-4 h-9 w-9 text-gold" />
+          <h1 className="font-editorial text-3xl font-medium text-ivory">
+            We couldn&apos;t open this letter
+          </h1>
+          <p className="mt-2.5 text-sm leading-relaxed text-ivory/65">
+            This link may be incomplete or no longer available. Ask the sender
+            to copy a fresh link from Vellum Studio.
+          </p>
+          <Link
+            href="/studio"
+            className="btn-gold mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs font-semibold tracking-[0.16em] uppercase"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Create a New Letter</span>
+          </Link>
+        </main>
+
+        <footer className="text-center text-xs text-ivory/50">
+          Crafted with Vellum — Words worth unfolding.
+        </footer>
+      </div>
+    );
+  }
 
   return (
     <div className="atelier-grid relative flex min-h-screen w-full flex-col items-center justify-between overflow-x-hidden px-3.5 py-5 sm:px-10 sm:py-6">
@@ -56,7 +106,7 @@ export default function OpenCardView() {
         </Link>
       </header>
 
-      <main className="my-10 flex w-full max-w-3xl flex-col items-center">
+      <main className="my-6 flex w-full max-w-3xl flex-col items-center sm:my-10">
         <p className="mb-4 text-center text-[11px] font-semibold tracking-[0.26em] uppercase text-gold">
           A Letter Sealed For {card.recipientName || "You"}
         </p>

@@ -541,10 +541,12 @@ export function encodeCardPayload(card: LetterCard): string {
 
 export function decodeCardPayload(encoded: string): LetterCard | null {
   try {
-    const padded = encoded
+    // Strip trailing punctuation often appended by WhatsApp/iMessage/SMS
+    const cleaned = encoded.trim().replace(/[.,!?;:)\]]+$/g, "");
+    const padded = cleaned
       .replace(/-/g, "+")
       .replace(/_/g, "/")
-      .padEnd(Math.ceil(encoded.length / 4) * 4, "=");
+      .padEnd(Math.ceil(cleaned.length / 4) * 4, "=");
     const binary =
       typeof window !== "undefined"
         ? atob(padded)
